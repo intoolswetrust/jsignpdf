@@ -4,6 +4,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import net.sf.jsignpdf.types.PageInfo;
 
 /**
  * ViewModel for the signature placement rectangle on the PDF preview.
@@ -73,11 +74,24 @@ public class SignaturePlacementViewModel {
      * @return float[4] = {LLX, LLY, URX, URY}
      */
     public float[] toPdfCoordinates(float pageWidth, float pageHeight) {
-        float llx = (float) (getRelX() * pageWidth);
-        float urx = (float) ((getRelX() + getRelWidth()) * pageWidth);
-        // PDF Y is inverted: image top=0 -> PDF top=pageHeight
-        float ury = (float) ((1.0 - getRelY()) * pageHeight);
-        float lly = (float) ((1.0 - getRelY() - getRelHeight()) * pageHeight);
+        return toPdfCoordinates(new PageInfo(pageWidth, pageHeight));
+    }
+
+    /**
+     * Convert relative image coordinates to PDF coordinates. The image shows the page's visible area.
+     *
+     * @param page the displayed page and its visible area
+     * @return float[4] = {LLX, LLY, URX, URY}
+     */
+    public float[] toPdfCoordinates(PageInfo page) {
+        double x = page.getVisibleX();
+        double w = page.getVisibleWidth();
+        double top = page.getVisibleY() + page.getVisibleHeight();
+        double h = page.getVisibleHeight();
+        float llx = (float) (x + getRelX() * w);
+        float urx = (float) (x + (getRelX() + getRelWidth()) * w);
+        float ury = (float) (top - getRelY() * h);
+        float lly = (float) (top - (getRelY() + getRelHeight()) * h);
         return new float[]{llx, lly, urx, ury};
     }
 
@@ -94,15 +108,20 @@ public class SignaturePlacementViewModel {
      */
     public void fromPdfCoordinates(float llx, float lly, float urx, float ury,
                                    float pageWidth, float pageHeight) {
-        double rX = llx / pageWidth;
-        double rW = (urx - llx) / pageWidth;
-        // PDF Y is inverted: image top=0 corresponds to PDF top=pageHeight
-        double rY = 1.0 - ury / pageHeight;
-        double rH = (ury - lly) / pageHeight;
-        setRelX(rX);
-        setRelY(rY);
-        setRelWidth(rW);
-        setRelHeight(rH);
+        fromPdfCoordinates(llx, lly, urx, ury, new PageInfo(pageWidth, pageHeight));
+    }
+
+    /**
+     * Set relative image coordinates from PDF coordinates. The image shows the page's visible area.
+     */
+    public void fromPdfCoordinates(float llx, float lly, float urx, float ury, PageInfo page) {
+        double w = page.getVisibleWidth();
+        double h = page.getVisibleHeight();
+        double top = page.getVisibleY() + h;
+        setRelX((llx - page.getVisibleX()) / w);
+        setRelY((top - ury) / h);
+        setRelWidth((urx - llx) / w);
+        setRelHeight((ury - lly) / h);
         setPlaced(true);
     }
 

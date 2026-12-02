@@ -74,6 +74,7 @@ import eu.europa.esig.dss.enumerations.DigestAlgorithm;
 import eu.europa.esig.dss.enumerations.ImageScaling;
 import eu.europa.esig.dss.enumerations.SignatureLevel;
 import eu.europa.esig.dss.enumerations.TextWrapping;
+import eu.europa.esig.dss.enumerations.VisualSignatureRotation;
 import eu.europa.esig.dss.model.DSSDocument;
 import eu.europa.esig.dss.model.FileDocument;
 import eu.europa.esig.dss.model.SignatureValue;
@@ -447,14 +448,18 @@ public class DssSigningEngine implements SigningEngine {
             // cert files / LOTL, or an MRA LOTL needs engine.dss.trust.lotlMraSupport=true). Surface that
             // instead of an opaque stack trace, and name the offending certificate(s) rather than leaving the
             // user to map a C-<fingerprint> back to a CA (issue #448).
-            final Collection<X509Certificate> tsaChain = tspSource != null
-                    ? tspSource.getCapturedCertificates() : null;
-            final String details = DssUntrustedChainReporter.describe(e, chain, tsaChain);
-            String message = RES.get("console.dss.untrustedChain");
-            if (!details.isEmpty()) {
-                message = message + System.lineSeparator() + details;
+            if (DssUntrustedChainReporter.mentionsCertificates(e)) {
+                final Collection<X509Certificate> tsaChain = tspSource != null
+                        ? tspSource.getCapturedCertificates() : null;
+                final String details = DssUntrustedChainReporter.describe(e, chain, tsaChain);
+                String message = RES.get("console.dss.untrustedChain");
+                if (!details.isEmpty()) {
+                    message = message + System.lineSeparator() + details;
+                }
+                LOGGER.log(Level.SEVERE, message, e);
+            } else {
+                LOGGER.log(Level.SEVERE, RES.get("console.exception"), e);
             }
-            LOGGER.log(Level.SEVERE, message, e);
         } catch (Exception e) {
             final String httpHint = remoteHttpErrorHint(e);
             LOGGER.log(Level.SEVERE, httpHint != null ? httpHint : RES.get("console.exception"), e);
@@ -961,6 +966,7 @@ public class DssSigningEngine implements SigningEngine {
             final float ury = fixPosition(options.getPositionURY(), pageHeight);
 
             fieldParams.setPage(page);
+            fieldParams.setRotation(VisualSignatureRotation.AUTOMATIC);
             fieldParams.setOriginX(llx);
             // DSS uses a top-left origin (PDF uses bottom-left), so flip the Y coordinate.
             fieldParams.setOriginY(pageHeight - ury);

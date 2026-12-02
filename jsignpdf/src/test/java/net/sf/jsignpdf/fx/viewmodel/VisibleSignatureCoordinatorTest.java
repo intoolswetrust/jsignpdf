@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import net.sf.jsignpdf.Constants;
+import net.sf.jsignpdf.types.PageInfo;
 
 /**
  * Tests for {@link VisibleSignatureCoordinator} — the placement↔signing view-model sync used by the preset save/load flows
@@ -216,5 +217,59 @@ public class VisibleSignatureCoordinatorTest {
         assertEquals(src.getRelY(), dst.getRelY(), 0.01);
         assertEquals(src.getRelWidth(), dst.getRelWidth(), 0.01);
         assertEquals(src.getRelHeight(), dst.getRelHeight(), 0.01);
+    }
+    // ---- Edge-relative (negative) coordinates and the visible area ----
+
+    @Test
+    public void pushSigning_resolvesEdgeRelativeCoordinates() {
+        SigningOptionsViewModel svm = new SigningOptionsViewModel();
+        svm.visibleProperty().set(true);
+        // 150 x 60, 20 pt from the right edge and 30 pt from the top edge.
+        svm.positionLLXProperty().set(-170f);
+        svm.positionURXProperty().set(-20f);
+        svm.positionLLYProperty().set(-90f);
+        svm.positionURYProperty().set(-30f);
+        SignaturePlacementViewModel pvm = new SignaturePlacementViewModel();
+
+        assertTrue(VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE_W, PAGE_H));
+
+        assertEquals(430.0 / PAGE_W, pvm.getRelX(), 0.001);
+        assertEquals(30.0 / PAGE_H, pvm.getRelY(), 0.001);
+        assertEquals(150.0 / PAGE_W, pvm.getRelWidth(), 0.001);
+        assertEquals(60.0 / PAGE_H, pvm.getRelHeight(), 0.001);
+        assertEquals("the stored values are left as they were", -170f, svm.positionLLXProperty().get(), EPS);
+    }
+
+    @Test
+    public void hasUsablePosition_acceptsEdgeRelativeAndRejectsInvertedLegacyRectangles() {
+        assertTrue(VisibleSignatureCoordinator.hasUsablePosition(-170f, 30f, -20f, 90f, PAGE_W, PAGE_H));
+        // (-150, 0) resolves to (450, 0): an inverted rectangle.
+        assertFalse(VisibleSignatureCoordinator.hasUsablePosition(-150f, 30f, 0f, 90f, PAGE_W, PAGE_H));
+    }
+
+    @Test
+    public void placementMapsThroughTheVisibleArea() {
+        PageInfo page = new PageInfo(PAGE_W, PAGE_H, 50f, 100f, 500f, 600f);
+        SignaturePlacementViewModel pvm = placed(0.5, 0.5, 0.2, 0.1);
+
+        float[] pdf = pvm.toPdfCoordinates(page);
+        assertEquals(50f + 250f, pdf[0], EPS);
+        assertEquals(700f - 300f - 60f, pdf[1], EPS);
+        assertEquals(50f + 350f, pdf[2], EPS);
+        assertEquals(700f - 300f, pdf[3], EPS);
+
+        SignaturePlacementViewModel back = new SignaturePlacementViewModel();
+        back.fromPdfCoordinates(pdf[0], pdf[1], pdf[2], pdf[3], page);
+        assertEquals(0.5, back.getRelX(), 0.001);
+        assertEquals(0.5, back.getRelY(), 0.001);
+        assertEquals(0.2, back.getRelWidth(), 0.001);
+        assertEquals(0.1, back.getRelHeight(), 0.001);
+    }
+
+    @Test
+    public void hasUsablePosition_rejectsRectanglesOutsideTheVisibleArea() {
+        PageInfo page = new PageInfo(PAGE_W, PAGE_H, 50f, 100f, 500f, 600f);
+        assertTrue(VisibleSignatureCoordinator.hasUsablePosition(60f, 110f, 200f, 200f, page));
+        assertFalse(VisibleSignatureCoordinator.hasUsablePosition(10f, 110f, 200f, 200f, page));
     }
 }

@@ -246,4 +246,51 @@ public class PdfExtraInfoTest {
         }
         return file;
     }
+    @Test
+    public void pageInfo_withoutCropBoxCoversTheWholeDisplayedPage() {
+        net.sf.jsignpdf.types.PageInfo info = PdfExtraInfo.pageInfo(600f, 800f, 0f, 0f, 600f, 800f, 90);
+        assertEquals(800f, info.getWidth(), 0.01f);
+        assertEquals(600f, info.getHeight(), 0.01f);
+        assertEquals(0f, info.getVisibleX(), 0.01f);
+        assertEquals(0f, info.getVisibleY(), 0.01f);
+        assertEquals(800f, info.getVisibleWidth(), 0.01f);
+        assertEquals(600f, info.getVisibleHeight(), 0.01f);
+    }
+
+    /**
+     * Crop box (10, 20)-(500, 700) on a 600 x 800 page, i.e. margins left 10, bottom 20, right 100, top 100. The
+     * rotation turns those margins clockwise.
+     */
+    @Test
+    public void pageInfo_mapsTheCropBoxIntoTheDisplayedPage() {
+        assertVisible(PdfExtraInfo.pageInfo(600f, 800f, 10f, 20f, 500f, 700f, 0), 10f, 20f, 490f, 680f);
+        // 90: left margin -> top, bottom -> left, right -> bottom, top -> right
+        assertVisible(PdfExtraInfo.pageInfo(600f, 800f, 10f, 20f, 500f, 700f, 90), 20f, 100f, 680f, 490f);
+        assertVisible(PdfExtraInfo.pageInfo(600f, 800f, 10f, 20f, 500f, 700f, 180), 100f, 100f, 490f, 680f);
+        assertVisible(PdfExtraInfo.pageInfo(600f, 800f, 10f, 20f, 500f, 700f, 270), 100f, 10f, 680f, 490f);
+    }
+
+    @Test
+    public void pageInfo_clipsTheCropBoxToThePage() {
+        assertVisible(PdfExtraInfo.pageInfo(600f, 800f, -50f, -50f, 700f, 900f, 0), 0f, 0f, 600f, 800f);
+    }
+
+    @Test
+    public void toVisible_reExpressesPageFractionsRelativeToTheCropBox() {
+        net.sf.jsignpdf.types.PageInfo info = new net.sf.jsignpdf.types.PageInfo(600f, 800f, 100f, 100f, 400f, 600f);
+        // A rect at (100, 100) from the top-left of the page, 200 x 300 - exactly the crop box's top-left quarter.
+        float[] rel = PdfExtraInfo.toVisible(new float[] { 100f / 600f, 100f / 800f, 200f / 600f, 300f / 800f },
+                info);
+        assertEquals(0f, rel[0], 0.001f);
+        assertEquals(0f, rel[1], 0.001f);
+        assertEquals(0.5f, rel[2], 0.001f);
+        assertEquals(0.5f, rel[3], 0.001f);
+    }
+
+    private static void assertVisible(net.sf.jsignpdf.types.PageInfo info, float x, float y, float w, float h) {
+        assertEquals("visible x", x, info.getVisibleX(), 0.01f);
+        assertEquals("visible y", y, info.getVisibleY(), 0.01f);
+        assertEquals("visible width", w, info.getVisibleWidth(), 0.01f);
+        assertEquals("visible height", h, info.getVisibleHeight(), 0.01f);
+    }
 }

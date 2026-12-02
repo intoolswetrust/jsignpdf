@@ -88,6 +88,14 @@ final class DssUntrustedChainReporter {
         return RES.get("console.dss.untrustedChainDetailHeader") + System.lineSeparator() + lines;
     }
 
+    /**
+     * Tells an untrusted-chain failure, which names the affected certificates by token id, from any other DSS
+     * alert (e.g. a signature field outside the page).
+     */
+    static boolean mentionsCertificates(Throwable error) {
+        return !collectTokenIds(error).isEmpty();
+    }
+
     /** Gathers the distinct {@code C-<hex>} token ids from the throwable and its cause chain, preserving order. */
     private static Set<String> collectTokenIds(Throwable error) {
         Set<String> ids = new LinkedHashSet<>();

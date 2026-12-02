@@ -119,6 +119,8 @@ public class MainWindowController {
     private final DocumentViewModel documentVM = new DocumentViewModel();
     private final SigningOptionsViewModel signingVM = new SigningOptionsViewModel();
     private final SignaturePlacementViewModel placementVM = new SignaturePlacementViewModel();
+    private boolean restoringPlacement;
+    private boolean placementFromSigningVM;
     private final PdfRenderService renderService = new PdfRenderService();
     private final SigningService signingService = new SigningService();
     private final RecentFilesManager recentFilesManager = new RecentFilesManager();
@@ -304,6 +306,11 @@ public class MainWindowController {
         placementVM.placedProperty().addListener((obs, wasPlaced, isPlaced) -> {
             if (isPlaced) {
                 signingVM.visibleProperty().set(true);
+                if (!restoringPlacement) {
+                    capturePlacementToSigningVM();
+                }
+            } else {
+                placementFromSigningVM = false;
             }
             updateStatusWithHint();
             updateSigCoordsBadge();
@@ -311,7 +318,10 @@ public class MainWindowController {
 
         // Keep coords badge in sync as the rectangle is moved or resized
         Runnable syncCoordsFromPlacement = () -> {
-            capturePlacementToSigningVM();
+            if (!restoringPlacement) {
+                placementFromSigningVM = false;
+                capturePlacementToSigningVM();
+            }
             updateSigCoordsBadge();
         };
         placementVM.relXProperty().addListener((obs, o, n) -> syncCoordsFromPlacement.run());
@@ -405,7 +415,7 @@ public class MainWindowController {
             txtPageNumber.setText(String.valueOf(newVal.intValue()));
             renderCurrentPage();
             updateNavButtonState();
-            capturePlacementToSigningVM();
+            refitPlacementToCurrentPage();
             updateSigCoordsBadge();
             updateFieldHighlight(selectedSigField);
             updateBlankFieldMarkers();
@@ -684,17 +694,66 @@ public class MainWindowController {
     /**
      * Writes the current placement rectangle to the signing VM (as PDF coords) if one is placed and a document is loaded.
      * Called before saving to preset, storing the main config, and signing.
+     * <p>
+     * A rectangle restored from the signing VM and not edited since is skipped: the signing VM already holds its
+     * position, possibly as edge-relative (negative) values that a capture would turn into absolute ones.
      */
     private void capturePlacementToSigningVM() {
-        if (!placementVM.isPlaced() || !documentVM.isDocumentLoaded() || options == null) {
+        if (!placementVM.isPlaced() || placementFromSigningVM || !documentVM.isDocumentLoaded() || options == null) {
             return;
         }
-        PageInfo pageInfo = new PdfExtraInfo(options).getPageInfo(documentVM.getCurrentPage());
+        PageInfo pageInfo = currentPageInfo();
         if (pageInfo == null) {
             return;
         }
         VisibleSignatureCoordinator.pushPlacementToSigning(placementVM, signingVM,
-                documentVM.getCurrentPage(), pageInfo.getWidth(), pageInfo.getHeight());
+                documentVM.getCurrentPage(), pageInfo);
+    }
+
+    private PageInfo currentPageInfo() {
+        return new PdfExtraInfo(options).getPageInfo(documentVM.getCurrentPage());
+    }
+
+    /**
+     * Places the rectangle from the signing VM's coordinates on the current page without writing them back.
+     *
+     * @return true when the coordinates fit the page and the rectangle was placed
+     */
+    private boolean restorePlacementFromSigningVM(PageInfo pageInfo) {
+        boolean applied;
+        restoringPlacement = true;
+        try {
+            applied = VisibleSignatureCoordinator.pushSigningToPlacement(signingVM, placementVM, pageInfo);
+        } finally {
+            restoringPlacement = false;
+        }
+        if (applied) {
+            placementFromSigningVM = true;
+            signingVM.pageProperty().set(documentVM.getCurrentPage());
+        }
+        updateSigCoordsBadge();
+        return applied;
+    }
+
+    /**
+     * Moves the signature to the newly shown page, keeping its size and position in PDF points rather than its share
+     * of the page. When it does not fit that page it is hidden, and the stored position is left as it was.
+     */
+    private void refitPlacementToCurrentPage() {
+        if (!signingVM.visibleProperty().get() || !documentVM.isDocumentLoaded() || options == null
+                || selectedSigField != null) {
+            return;
+        }
+        PageInfo pageInfo = currentPageInfo();
+        if (pageInfo == null || restorePlacementFromSigningVM(pageInfo)) {
+            return;
+        }
+        restoringPlacement = true;
+        try {
+            placementVM.reset();
+        } finally {
+            restoringPlacement = false;
+        }
     }
 
     /**
@@ -705,12 +764,11 @@ public class MainWindowController {
         if (!documentVM.isDocumentLoaded() || options == null) {
             return;
         }
-        PageInfo pageInfo = new PdfExtraInfo(options).getPageInfo(documentVM.getCurrentPage());
+        PageInfo pageInfo = currentPageInfo();
         if (pageInfo == null) {
             return;
         }
-        VisibleSignatureCoordinator.pushSigningToPlacement(signingVM, placementVM,
-                pageInfo.getWidth(), pageInfo.getHeight());
+        restorePlacementFromSigningVM(pageInfo);
     }
 
     @FXML
@@ -887,21 +945,12 @@ public class MainWindowController {
                 || selectedSigField != null) {
             return;
         }
-        PageInfo pageInfo = new PdfExtraInfo(options).getPageInfo(documentVM.getCurrentPage());
+        PageInfo pageInfo = currentPageInfo();
         if (pageInfo == null) {
             return;
         }
-        float pw = pageInfo.getWidth();
-        float ph = pageInfo.getHeight();
 
-        float llx = signingVM.positionLLXProperty().get();
-        float lly = signingVM.positionLLYProperty().get();
-        float urx = signingVM.positionURXProperty().get();
-        float ury = signingVM.positionURYProperty().get();
-
-        if (VisibleSignatureCoordinator.hasUsablePosition(llx, lly, urx, ury, pw, ph)) {
-            placementVM.fromPdfCoordinates(llx, lly, urx, ury, pw, ph);
-        } else {
+        if (!restorePlacementFromSigningVM(pageInfo)) {
             // Safe default: bottom-right, 15% × 8% of the page with ~5% margins.
             placementVM.setRelWidth(0.15);
             placementVM.setRelHeight(0.08);

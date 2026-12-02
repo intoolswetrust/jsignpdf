@@ -388,7 +388,7 @@ public class OpenPdfSigningEngine implements SigningEngine {
                     if (page < 1 || page > reader.getNumberOfPages()) {
                         page = reader.getNumberOfPages();
                     }
-                    Rectangle signitureRect = computeSignatureRectangle(reader.getPageSize(page), options);
+                    Rectangle signitureRect = computeSignatureRectangle(reader.getPageSizeWithRotation(page), options);
                     sap.setVisibleSignature(signitureRect, page, null);
                 }
                 if (renderMode == RenderMode.DESCRIPTION_ONLY) {
