@@ -153,10 +153,14 @@ public class CloudFoxy implements IExternalCryptoProvider {
 
         try {
             String line = readRequest(hostname,port,signing_request);
+            if (line == null) {
+                LOGGER.severe(RES.get("extcsp.nosignature"));
+                return null;
+            }
             String[] signatureParts = line.split(":");
             if (signatureParts.length < 2) {
                 LOGGER.severe(RES.get("extcsp.nosignature"));
-            } else if (signatureParts[1].length() < 5) {
+            } else if ((signatureParts[1].length() < 5) || ((signatureParts[1].length() % 2) != 0)) {
                 LOGGER.severe(RES.get("extcsp.nosignatureerr", signatureParts[1]));
             } else {
                 // convert the signature from hex to binary
