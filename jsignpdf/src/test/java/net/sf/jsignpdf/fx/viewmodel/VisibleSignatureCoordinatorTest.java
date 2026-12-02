@@ -17,6 +17,7 @@ public class VisibleSignatureCoordinatorTest {
 
     private static final float PAGE_W = 600f;
     private static final float PAGE_H = 800f;
+    private static final PageInfo PAGE = new PageInfo(PAGE_W, PAGE_H);
     private static final float EPS = 0.01f;
 
     private static SignaturePlacementViewModel placed(double relX, double relY, double relW, double relH) {
@@ -36,12 +37,12 @@ public class VisibleSignatureCoordinatorTest {
         SignaturePlacementViewModel pvm = placed(0.2, 0.2, 0.4, 0.3);
         SigningOptionsViewModel svm = new SigningOptionsViewModel();
 
-        VisibleSignatureCoordinator.pushPlacementToSigning(pvm, svm, 3, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushPlacementToSigning(pvm, svm, 3, PAGE);
 
         assertTrue("visible must be set true", svm.visibleProperty().get());
         assertEquals("page set", 3, svm.pageProperty().get());
         // Spot-check that the VM values came from placementVM.toPdfCoordinates (authoritative), and match it exactly.
-        float[] expected = pvm.toPdfCoordinates(PAGE_W, PAGE_H);
+        float[] expected = pvm.toPdfCoordinates(PAGE);
         assertEquals(expected[0], svm.positionLLXProperty().get(), EPS);
         assertEquals(expected[1], svm.positionLLYProperty().get(), EPS);
         assertEquals(expected[2], svm.positionURXProperty().get(), EPS);
@@ -55,7 +56,7 @@ public class VisibleSignatureCoordinatorTest {
         SigningOptionsViewModel svm = new SigningOptionsViewModel();
         svm.positionLLXProperty().set(42f);
 
-        VisibleSignatureCoordinator.pushPlacementToSigning(pvm, svm, 5, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushPlacementToSigning(pvm, svm, 5, PAGE);
 
         assertFalse("visible must stay false", svm.visibleProperty().get());
         assertEquals("pre-existing LLX must not be overwritten", 42f, svm.positionLLXProperty().get(), EPS);
@@ -74,7 +75,7 @@ public class VisibleSignatureCoordinatorTest {
         svm.positionURYProperty().set(640f);
         SignaturePlacementViewModel pvm = new SignaturePlacementViewModel();
 
-        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE);
 
         assertTrue("placed must be true after sync", pvm.isPlaced());
         assertEquals(0.2, pvm.getRelX(), 0.005);
@@ -94,7 +95,7 @@ public class VisibleSignatureCoordinatorTest {
         svm.positionURYProperty().set(200f);
         SignaturePlacementViewModel pvm = new SignaturePlacementViewModel();
 
-        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE);
 
         assertFalse("visible=false ⇒ placement must stay untouched", pvm.isPlaced());
     }
@@ -110,7 +111,7 @@ public class VisibleSignatureCoordinatorTest {
         svm.positionURYProperty().set(200f);
         SignaturePlacementViewModel pvm = new SignaturePlacementViewModel();
 
-        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE);
 
         assertFalse(pvm.isPlaced());
     }
@@ -126,7 +127,7 @@ public class VisibleSignatureCoordinatorTest {
         svm.positionURYProperty().set(0f);
         SignaturePlacementViewModel pvm = new SignaturePlacementViewModel();
 
-        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE);
 
         assertFalse(pvm.isPlaced());
     }
@@ -145,7 +146,7 @@ public class VisibleSignatureCoordinatorTest {
         svm.positionURYProperty().set(Constants.DEFVAL_URY);
         SignaturePlacementViewModel pvm = new SignaturePlacementViewModel();
 
-        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE);
 
         assertFalse("the default rectangle means 'no position chosen yet'", pvm.isPlaced());
     }
@@ -154,29 +155,27 @@ public class VisibleSignatureCoordinatorTest {
 
     @Test
     public void hasUsablePosition_acceptsARectangleInsideThePage() {
-        assertTrue(VisibleSignatureCoordinator.hasUsablePosition(120f, 560f, 180f, 640f, PAGE_W, PAGE_H));
+        assertTrue(VisibleSignatureCoordinator.hasUsablePosition(120f, 560f, 180f, 640f, PAGE));
     }
 
     @Test
     public void hasUsablePosition_rejectsTheDefaultRectangle() {
         assertFalse(VisibleSignatureCoordinator.hasUsablePosition(Constants.DEFVAL_LLX, Constants.DEFVAL_LLY,
-                Constants.DEFVAL_URX, Constants.DEFVAL_URY, PAGE_W, PAGE_H));
+                Constants.DEFVAL_URX, Constants.DEFVAL_URY, PAGE));
     }
 
     /** Only the untouched defaults are special - the same box moved anywhere else is a real user choice. */
     @Test
     public void hasUsablePosition_acceptsTheDefaultSizedRectangleElsewhere() {
         assertTrue(VisibleSignatureCoordinator.hasUsablePosition(Constants.DEFVAL_LLX, Constants.DEFVAL_LLY + 10f,
-                Constants.DEFVAL_URX, Constants.DEFVAL_URY + 10f, PAGE_W, PAGE_H));
+                Constants.DEFVAL_URX, Constants.DEFVAL_URY + 10f, PAGE));
     }
 
     @Test
     public void hasUsablePosition_rejectsDegenerateAndOutOfPageRectangles() {
-        assertFalse("zero width", VisibleSignatureCoordinator.hasUsablePosition(10f, 10f, 10f, 80f, PAGE_W, PAGE_H));
-        assertFalse("beyond the page", VisibleSignatureCoordinator.hasUsablePosition(10f, 10f, PAGE_W + 1f, 80f,
-                PAGE_W, PAGE_H));
-        assertFalse("negative origin", VisibleSignatureCoordinator.hasUsablePosition(-5f, 10f, 80f, 80f,
-                PAGE_W, PAGE_H));
+        assertFalse("zero width", VisibleSignatureCoordinator.hasUsablePosition(10f, 10f, 10f, 80f, PAGE));
+        assertFalse("beyond the page", VisibleSignatureCoordinator.hasUsablePosition(10f, 10f, PAGE_W + 1f, 80f, PAGE));
+        assertFalse("negative origin", VisibleSignatureCoordinator.hasUsablePosition(-5f, 10f, 80f, 80f, PAGE));
     }
 
     @Test
@@ -192,7 +191,7 @@ public class VisibleSignatureCoordinatorTest {
 
         SignaturePlacementViewModel pvm = placed(0.0, 0.0, 0.05, 0.05);
 
-        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE);
 
         assertTrue(pvm.isPlaced());
         assertEquals(0.1, pvm.getRelX(), 0.005);
@@ -207,10 +206,10 @@ public class VisibleSignatureCoordinatorTest {
     public void roundTrip_placementPreservedThroughSigningVM() {
         SignaturePlacementViewModel src = placed(0.15, 0.22, 0.35, 0.28);
         SigningOptionsViewModel svm = new SigningOptionsViewModel();
-        VisibleSignatureCoordinator.pushPlacementToSigning(src, svm, 1, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushPlacementToSigning(src, svm, 1, PAGE);
 
         SignaturePlacementViewModel dst = new SignaturePlacementViewModel();
-        VisibleSignatureCoordinator.pushSigningToPlacement(svm, dst, PAGE_W, PAGE_H);
+        VisibleSignatureCoordinator.pushSigningToPlacement(svm, dst, PAGE);
 
         assertTrue(dst.isPlaced());
         assertEquals(src.getRelX(), dst.getRelX(), 0.01);
@@ -231,7 +230,7 @@ public class VisibleSignatureCoordinatorTest {
         svm.positionURYProperty().set(-30f);
         SignaturePlacementViewModel pvm = new SignaturePlacementViewModel();
 
-        assertTrue(VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE_W, PAGE_H));
+        assertTrue(VisibleSignatureCoordinator.pushSigningToPlacement(svm, pvm, PAGE));
 
         assertEquals(430.0 / PAGE_W, pvm.getRelX(), 0.001);
         assertEquals(30.0 / PAGE_H, pvm.getRelY(), 0.001);
@@ -242,9 +241,9 @@ public class VisibleSignatureCoordinatorTest {
 
     @Test
     public void hasUsablePosition_acceptsEdgeRelativeAndRejectsInvertedLegacyRectangles() {
-        assertTrue(VisibleSignatureCoordinator.hasUsablePosition(-170f, 30f, -20f, 90f, PAGE_W, PAGE_H));
+        assertTrue(VisibleSignatureCoordinator.hasUsablePosition(-170f, 30f, -20f, 90f, PAGE));
         // (-150, 0) resolves to (450, 0): an inverted rectangle.
-        assertFalse(VisibleSignatureCoordinator.hasUsablePosition(-150f, 30f, 0f, 90f, PAGE_W, PAGE_H));
+        assertFalse(VisibleSignatureCoordinator.hasUsablePosition(-150f, 30f, 0f, 90f, PAGE));
     }
 
     @Test

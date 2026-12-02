@@ -66,19 +66,8 @@ public class SignaturePlacementViewModel {
     public void setRelHeight(double v) { relHeight.set(Math.max(0.02, Math.min(v, 1 - getRelY()))); }
 
     /**
-     * Convert relative image coordinates to PDF coordinates.
-     * PDF origin is bottom-left; image origin is top-left.
-     *
-     * @param pageWidth  PDF page width in points
-     * @param pageHeight PDF page height in points
-     * @return float[4] = {LLX, LLY, URX, URY}
-     */
-    public float[] toPdfCoordinates(float pageWidth, float pageHeight) {
-        return toPdfCoordinates(new PageInfo(pageWidth, pageHeight));
-    }
-
-    /**
-     * Convert relative image coordinates to PDF coordinates. The image shows the page's visible area.
+     * Convert relative image coordinates to PDF coordinates. The image shows the page's visible area; PDF origin is
+     * bottom-left, image origin is top-left.
      *
      * @param page the displayed page and its visible area
      * @return float[4] = {LLX, LLY, URX, URY}
@@ -93,22 +82,6 @@ public class SignaturePlacementViewModel {
         float ury = (float) (top - getRelY() * h);
         float lly = (float) (top - (getRelY() + getRelHeight()) * h);
         return new float[]{llx, lly, urx, ury};
-    }
-
-    /**
-     * Set relative image coordinates from PDF coordinates.
-     * PDF origin is bottom-left; image origin is top-left.
-     *
-     * @param llx lower-left X in PDF points
-     * @param lly lower-left Y in PDF points
-     * @param urx upper-right X in PDF points
-     * @param ury upper-right Y in PDF points
-     * @param pageWidth  PDF page width in points
-     * @param pageHeight PDF page height in points
-     */
-    public void fromPdfCoordinates(float llx, float lly, float urx, float ury,
-                                   float pageWidth, float pageHeight) {
-        fromPdfCoordinates(llx, lly, urx, ury, new PageInfo(pageWidth, pageHeight));
     }
 
     /**

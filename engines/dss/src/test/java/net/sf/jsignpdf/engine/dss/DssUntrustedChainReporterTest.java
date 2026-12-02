@@ -154,10 +154,16 @@ public class DssUntrustedChainReporterTest {
     }
 
     @Test
-    public void mentionsCertificatesOnlyForAlertsNamingTokenIds() {
-        assertTrue(DssUntrustedChainReporter.mentionsCertificates(new RuntimeException(
+    public void isRevocationFailureRecognizesTrustAlertsOnly() {
+        assertTrue(DssUntrustedChainReporter.isRevocationFailure(new RuntimeException(
                 "Revocation data is missing for one or more certificate(s). [C-0A1B2C3D4E: untrusted chain]")));
-        assertFalse(DssUntrustedChainReporter.mentionsCertificates(new RuntimeException(
+        assertTrue("token ids alone", DssUntrustedChainReporter.isRevocationFailure(new RuntimeException(
+                "[C-0A1B2C3D4E: Revoked/Suspended certificate(s) detected.]")));
+        assertTrue("message alone", DssUntrustedChainReporter.isRevocationFailure(new RuntimeException(
+                "Fresh revocation data is missing for one or more certificate(s).")));
+        assertTrue("in the cause", DssUntrustedChainReporter.isRevocationFailure(new RuntimeException("wrapper",
+                new RuntimeException("Revocation data is missing for one or more POE(s)."))));
+        assertFalse(DssUntrustedChainReporter.isRevocationFailure(new RuntimeException(
                 "The new signature field position is outside the page dimensions!")));
     }
 

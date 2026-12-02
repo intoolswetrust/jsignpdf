@@ -119,6 +119,7 @@ public class MainWindowController {
     private final DocumentViewModel documentVM = new DocumentViewModel();
     private final SigningOptionsViewModel signingVM = new SigningOptionsViewModel();
     private final SignaturePlacementViewModel placementVM = new SignaturePlacementViewModel();
+    // Plain fields: only read and written on the FX application thread.
     private boolean restoringPlacement;
     private boolean placementFromSigningVM;
     private final PdfRenderService renderService = new PdfRenderService();

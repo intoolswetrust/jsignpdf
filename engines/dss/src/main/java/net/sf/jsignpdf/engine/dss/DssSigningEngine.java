@@ -50,6 +50,7 @@ import net.sf.jsignpdf.utils.AppConfig;
 import net.sf.jsignpdf.utils.FontUtils;
 import net.sf.jsignpdf.utils.FontUtils.L2Font;
 import net.sf.jsignpdf.utils.KeyStoreUtils;
+import net.sf.jsignpdf.utils.SignaturePositionUtils;
 import net.sf.jsignpdf.utils.TextTimestampSubstitutor;
 
 import org.apache.commons.lang3.ArrayUtils;
@@ -448,7 +449,7 @@ public class DssSigningEngine implements SigningEngine {
             // cert files / LOTL, or an MRA LOTL needs engine.dss.trust.lotlMraSupport=true). Surface that
             // instead of an opaque stack trace, and name the offending certificate(s) rather than leaving the
             // user to map a C-<fingerprint> back to a CA (issue #448).
-            if (DssUntrustedChainReporter.mentionsCertificates(e)) {
+            if (DssUntrustedChainReporter.isRevocationFailure(e)) {
                 final Collection<X509Certificate> tsaChain = tspSource != null
                         ? tspSource.getCapturedCertificates() : null;
                 final String details = DssUntrustedChainReporter.describe(e, chain, tsaChain);
@@ -950,20 +951,16 @@ public class DssSigningEngine implements SigningEngine {
                 }
                 final PDPage pdPage = pdDoc.getPage(page - 1);
                 final PDRectangle mediaBox = pdPage.getMediaBox();
-                final int rotation = pdPage.getRotation();
-                if (rotation == 90 || rotation == 270) {
-                    pageWidth = mediaBox.getHeight();
-                    pageHeight = mediaBox.getWidth();
-                } else {
-                    pageWidth = mediaBox.getWidth();
-                    pageHeight = mediaBox.getHeight();
-                }
+                final float[] size = SignaturePositionUtils.displayedSize(mediaBox.getWidth(), mediaBox.getHeight(),
+                        pdPage.getRotation());
+                pageWidth = size[0];
+                pageHeight = size[1];
             }
 
-            final float llx = fixPosition(options.getPositionLLX(), pageWidth);
-            final float lly = fixPosition(options.getPositionLLY(), pageHeight);
-            final float urx = fixPosition(options.getPositionURX(), pageWidth);
-            final float ury = fixPosition(options.getPositionURY(), pageHeight);
+            final float llx = SignaturePositionUtils.resolve(options.getPositionLLX(), pageWidth);
+            final float lly = SignaturePositionUtils.resolve(options.getPositionLLY(), pageHeight);
+            final float urx = SignaturePositionUtils.resolve(options.getPositionURX(), pageWidth);
+            final float ury = SignaturePositionUtils.resolve(options.getPositionURY(), pageHeight);
 
             fieldParams.setPage(page);
             fieldParams.setRotation(VisualSignatureRotation.AUTOMATIC);
@@ -1140,9 +1137,5 @@ public class DssSigningEngine implements SigningEngine {
             // fall through to the full DN
         }
         return cert.getSubjectX500Principal().toString();
-    }
-
-    private float fixPosition(float origPos, float base) {
-        return origPos >= 0 ? origPos : base + origPos;
     }
 }

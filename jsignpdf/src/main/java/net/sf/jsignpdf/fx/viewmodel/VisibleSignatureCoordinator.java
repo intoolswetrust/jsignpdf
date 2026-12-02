@@ -2,6 +2,7 @@ package net.sf.jsignpdf.fx.viewmodel;
 
 import net.sf.jsignpdf.Constants;
 import net.sf.jsignpdf.types.PageInfo;
+import net.sf.jsignpdf.utils.SignaturePositionUtils;
 
 /**
  * Static helpers for moving the visible-signature rectangle between the placement overlay (relative page coords in
@@ -20,21 +21,10 @@ public final class VisibleSignatureCoordinator {
      * Captures the placement rectangle as PDF coordinates and stores them on the signing view model, along with
      * {@code visible=true} and the active page number. No-op if no rectangle is placed.
      *
-     * @param placementVM source of the rectangle (in relative 0..1 page coords)
+     * @param placementVM source of the rectangle (in relative 0..1 coords of the page's visible area)
      * @param signingVM target view model receiving PDF coords + visibility flag
      * @param page the current (1-based) page number the signature is placed on
-     * @param pageWidth width of that page in PDF units
-     * @param pageHeight height of that page in PDF units
-     */
-    public static void pushPlacementToSigning(SignaturePlacementViewModel placementVM,
-                                              SigningOptionsViewModel signingVM,
-                                              int page, float pageWidth, float pageHeight) {
-        pushPlacementToSigning(placementVM, signingVM, page, new PageInfo(pageWidth, pageHeight));
-    }
-
-    /**
-     * Same as {@link #pushPlacementToSigning(SignaturePlacementViewModel, SigningOptionsViewModel, int, float, float)}
-     * for a page whose visible area may be smaller than the page.
+     * @param pageInfo size and visible area of that page
      */
     public static void pushPlacementToSigning(SignaturePlacementViewModel placementVM,
                                               SigningOptionsViewModel signingVM,
@@ -59,20 +49,8 @@ public final class VisibleSignatureCoordinator {
      * <p>
      * No-op if the signing VM has {@code visible=false} or {@link #hasUsablePosition} rejects the coordinates. The
      * latter guard means callers can pass stale default coordinates without corrupting the placement — the user just
-     * has to place the rectangle themselves.
-     *
-     * @return true when the placement was updated
-     */
-    public static boolean pushSigningToPlacement(SigningOptionsViewModel signingVM,
-                                                 SignaturePlacementViewModel placementVM,
-                                                 float pageWidth, float pageHeight) {
-        return pushSigningToPlacement(signingVM, placementVM, new PageInfo(pageWidth, pageHeight));
-    }
-
-    /**
-     * Same as {@link #pushSigningToPlacement(SigningOptionsViewModel, SignaturePlacementViewModel, float, float)} for a
-     * page whose visible area may be smaller than the page. Negative coordinates are resolved against the page size,
-     * as the signing engines do.
+     * has to place the rectangle themselves. Negative coordinates are resolved against the page size, as the signing
+     * engines do, and the signing VM keeps them as they are.
      *
      * @return true when the placement was updated
      */
@@ -96,7 +74,7 @@ public final class VisibleSignatureCoordinator {
 
     /**
      * Decides whether the given PDF coordinates are a position worth restoring on screen, i.e. a rectangle with
-     * positive dimensions that sits inside the page.
+     * positive dimensions that sits inside the page's visible area once negative coordinates are resolved.
      * <p>
      * The untouched default rectangle ({@code DEFVAL_LLX..DEFVAL_URY}) is rejected even though it technically fits:
      * it is what a fresh profile starts with, and what selecting an existing signature field writes back, so it means
@@ -107,18 +85,8 @@ public final class VisibleSignatureCoordinator {
      * @param lly lower-left Y in PDF points
      * @param urx upper-right X in PDF points
      * @param ury upper-right Y in PDF points
-     * @param pageWidth width of the target page in PDF units
-     * @param pageHeight height of the target page in PDF units
+     * @param pageInfo size and visible area of the target page
      * @return true when the rectangle can be shown as-is
-     */
-    public static boolean hasUsablePosition(float llx, float lly, float urx, float ury,
-                                            float pageWidth, float pageHeight) {
-        return hasUsablePosition(llx, lly, urx, ury, new PageInfo(pageWidth, pageHeight));
-    }
-
-    /**
-     * Same as {@link #hasUsablePosition(float, float, float, float, float, float)}, with negative coordinates resolved
-     * against the page size first and the rectangle required to fit the page's visible area.
      */
     public static boolean hasUsablePosition(float llx, float lly, float urx, float ury, PageInfo pageInfo) {
         if (llx == Constants.DEFVAL_LLX && lly == Constants.DEFVAL_LLY
@@ -133,18 +101,10 @@ public final class VisibleSignatureCoordinator {
                 && r[2] <= visibleRight && r[3] <= visibleTop;
     }
 
-    /**
-     * Resolves stored coordinates the way the signing engines do: a negative value is measured from the right (X) or
-     * top (Y) edge of the page.
-     *
-     * @return {@code {llx, lly, urx, ury}} in absolute PDF coordinates
-     */
-    public static float[] resolve(float llx, float lly, float urx, float ury, PageInfo pageInfo) {
-        return new float[] { resolve(llx, pageInfo.getWidth()), resolve(lly, pageInfo.getHeight()),
-                resolve(urx, pageInfo.getWidth()), resolve(ury, pageInfo.getHeight()) };
-    }
-
-    private static float resolve(float value, float base) {
-        return value >= 0 ? value : base + value;
+    private static float[] resolve(float llx, float lly, float urx, float ury, PageInfo pageInfo) {
+        return new float[] { SignaturePositionUtils.resolve(llx, pageInfo.getWidth()),
+                SignaturePositionUtils.resolve(lly, pageInfo.getHeight()),
+                SignaturePositionUtils.resolve(urx, pageInfo.getWidth()),
+                SignaturePositionUtils.resolve(ury, pageInfo.getHeight()) };
     }
 }

@@ -12,6 +12,7 @@ import java.util.Map;
 import net.sf.jsignpdf.types.PageInfo;
 import net.sf.jsignpdf.types.SignatureFieldInfo;
 import net.sf.jsignpdf.utils.PdfUtils;
+import net.sf.jsignpdf.utils.SignaturePositionUtils;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openpdf.text.Rectangle;
@@ -223,7 +224,10 @@ public class PdfExtraInfo {
         if (media == null) {
             return null;
         }
-        final Rectangle crop = reader.getCropBox(page);
+        Rectangle crop = reader.getCropBox(page);
+        if (crop == null) {
+            crop = media;
+        }
         return pageInfo(media.getWidth(), media.getHeight(), crop.getLeft() - media.getLeft(),
                 crop.getBottom() - media.getBottom(), crop.getRight() - media.getLeft(),
                 crop.getTop() - media.getBottom(), reader.getPageRotation(page));
@@ -238,10 +242,9 @@ public class PdfExtraInfo {
      */
     static PageInfo pageInfo(float mediaWidth, float mediaHeight, float cropLlx, float cropLly, float cropUrx,
             float cropUry, int rotation) {
-        final int rot = ((rotation % 360) + 360) % 360;
-        final boolean swapped = rot == 90 || rot == 270;
-        final float displayWidth = swapped ? mediaHeight : mediaWidth;
-        final float displayHeight = swapped ? mediaWidth : mediaHeight;
+        final float[] displayed = SignaturePositionUtils.displayedSize(mediaWidth, mediaHeight, rotation);
+        final float displayWidth = displayed[0];
+        final float displayHeight = displayed[1];
         final float[] crop = relativeRect(Math.max(cropLlx, 0f), Math.max(cropLly, 0f),
                 Math.min(cropUrx, mediaWidth), Math.min(cropUry, mediaHeight), mediaWidth, mediaHeight, rotation);
         if (crop == null || crop[2] <= 0f || crop[3] <= 0f || cropUrx <= cropLlx || cropUry <= cropLly) {
@@ -281,10 +284,10 @@ public class PdfExtraInfo {
         if (pageWidth <= 0f || pageHeight <= 0f) {
             return null;
         }
-        final int rot = ((rotation % 360) + 360) % 360;
-        final boolean swapped = rot == 90 || rot == 270;
-        final float displayWidth = swapped ? pageHeight : pageWidth;
-        final float displayHeight = swapped ? pageWidth : pageHeight;
+        final int rot = SignaturePositionUtils.normalizeRotation(rotation);
+        final float[] displayed = SignaturePositionUtils.displayedSize(pageWidth, pageHeight, rotation);
+        final float displayWidth = displayed[0];
+        final float displayHeight = displayed[1];
 
         // The rotation turns the page clockwise: at 90 the unrotated bottom edge becomes the displayed left
         // edge and the unrotated left edge becomes the displayed top edge, and so on around.

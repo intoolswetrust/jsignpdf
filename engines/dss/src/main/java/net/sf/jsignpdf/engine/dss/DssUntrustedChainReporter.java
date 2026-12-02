@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -89,11 +90,20 @@ final class DssUntrustedChainReporter {
     }
 
     /**
-     * Tells an untrusted-chain failure, which names the affected certificates by token id, from any other DSS
-     * alert (e.g. a signature field outside the page).
+     * Tells a failure to collect revocation data for a certificate chain from any other DSS alert (e.g. a signature
+     * field outside the page). DSS names the affected certificates by token id and reports missing revocation data.
      */
-    static boolean mentionsCertificates(Throwable error) {
-        return !collectTokenIds(error).isEmpty();
+    static boolean isRevocationFailure(Throwable error) {
+        if (!collectTokenIds(error).isEmpty()) {
+            return true;
+        }
+        for (Throwable t = error; t != null; t = t.getCause()) {
+            final String message = t.getMessage();
+            if (message != null && message.toLowerCase(Locale.ROOT).contains("revocation data")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Gathers the distinct {@code C-<hex>} token ids from the throwable and its cause chain, preserving order. */
