@@ -894,6 +894,8 @@ The four inputs _Lower Left (X, Y)_ and _Upper Right (X, Y)_ define the position
 
 The zero ([0,0]) position on the page is in the left bottom corner.
 
+Coordinates refer to the page as it is displayed: on a rotated page (`/Rotate` 90, 180 or 270) the width, height and the bottom-left corner are those of the turned page. They are measured on the whole page (media box), also when a viewer shows only a cropped part of it.
+
 In the JavaFX interface you can create the signature rectangle visually by holding *Shift* and dragging on the document preview.
 
 After the rectangle has been created, it can be edited directly with the mouse. Drag inside the rectangle to move it, or drag one of its corner handles to resize it. The signature coordinates are updated automatically while the rectangle is moved or resized.

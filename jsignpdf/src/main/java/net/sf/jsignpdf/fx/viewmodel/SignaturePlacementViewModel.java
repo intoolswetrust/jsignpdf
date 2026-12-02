@@ -4,6 +4,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import net.sf.jsignpdf.types.PageInfo;
 
 /**
  * ViewModel for the signature placement rectangle on the PDF preview.
@@ -65,44 +66,35 @@ public class SignaturePlacementViewModel {
     public void setRelHeight(double v) { relHeight.set(Math.max(0.02, Math.min(v, 1 - getRelY()))); }
 
     /**
-     * Convert relative image coordinates to PDF coordinates.
-     * PDF origin is bottom-left; image origin is top-left.
+     * Convert relative image coordinates to PDF coordinates. The image shows the page's visible area; PDF origin is
+     * bottom-left, image origin is top-left.
      *
-     * @param pageWidth  PDF page width in points
-     * @param pageHeight PDF page height in points
+     * @param page the displayed page and its visible area
      * @return float[4] = {LLX, LLY, URX, URY}
      */
-    public float[] toPdfCoordinates(float pageWidth, float pageHeight) {
-        float llx = (float) (getRelX() * pageWidth);
-        float urx = (float) ((getRelX() + getRelWidth()) * pageWidth);
-        // PDF Y is inverted: image top=0 -> PDF top=pageHeight
-        float ury = (float) ((1.0 - getRelY()) * pageHeight);
-        float lly = (float) ((1.0 - getRelY() - getRelHeight()) * pageHeight);
+    public float[] toPdfCoordinates(PageInfo page) {
+        double x = page.getVisibleX();
+        double w = page.getVisibleWidth();
+        double top = page.getVisibleY() + page.getVisibleHeight();
+        double h = page.getVisibleHeight();
+        float llx = (float) (x + getRelX() * w);
+        float urx = (float) (x + (getRelX() + getRelWidth()) * w);
+        float ury = (float) (top - getRelY() * h);
+        float lly = (float) (top - (getRelY() + getRelHeight()) * h);
         return new float[]{llx, lly, urx, ury};
     }
 
     /**
-     * Set relative image coordinates from PDF coordinates.
-     * PDF origin is bottom-left; image origin is top-left.
-     *
-     * @param llx lower-left X in PDF points
-     * @param lly lower-left Y in PDF points
-     * @param urx upper-right X in PDF points
-     * @param ury upper-right Y in PDF points
-     * @param pageWidth  PDF page width in points
-     * @param pageHeight PDF page height in points
+     * Set relative image coordinates from PDF coordinates. The image shows the page's visible area.
      */
-    public void fromPdfCoordinates(float llx, float lly, float urx, float ury,
-                                   float pageWidth, float pageHeight) {
-        double rX = llx / pageWidth;
-        double rW = (urx - llx) / pageWidth;
-        // PDF Y is inverted: image top=0 corresponds to PDF top=pageHeight
-        double rY = 1.0 - ury / pageHeight;
-        double rH = (ury - lly) / pageHeight;
-        setRelX(rX);
-        setRelY(rY);
-        setRelWidth(rW);
-        setRelHeight(rH);
+    public void fromPdfCoordinates(float llx, float lly, float urx, float ury, PageInfo page) {
+        double w = page.getVisibleWidth();
+        double h = page.getVisibleHeight();
+        double top = page.getVisibleY() + h;
+        setRelX((llx - page.getVisibleX()) / w);
+        setRelY((top - ury) / h);
+        setRelWidth((urx - llx) / w);
+        setRelHeight((ury - lly) / h);
         setPlaced(true);
     }
 

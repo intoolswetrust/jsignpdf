@@ -153,6 +153,20 @@ public class DssUntrustedChainReporterTest {
         assertTrue("must keep the fingerprint as a secondary identifier", details.contains(id));
     }
 
+    @Test
+    public void isRevocationFailureRecognizesTrustAlertsOnly() {
+        assertTrue(DssUntrustedChainReporter.isRevocationFailure(new RuntimeException(
+                "Revocation data is missing for one or more certificate(s). [C-0A1B2C3D4E: untrusted chain]")));
+        assertTrue("token ids alone", DssUntrustedChainReporter.isRevocationFailure(new RuntimeException(
+                "[C-0A1B2C3D4E: Revoked/Suspended certificate(s) detected.]")));
+        assertTrue("message alone", DssUntrustedChainReporter.isRevocationFailure(new RuntimeException(
+                "Fresh revocation data is missing for one or more certificate(s).")));
+        assertTrue("in the cause", DssUntrustedChainReporter.isRevocationFailure(new RuntimeException("wrapper",
+                new RuntimeException("Revocation data is missing for one or more POE(s)."))));
+        assertFalse(DssUntrustedChainReporter.isRevocationFailure(new RuntimeException(
+                "The new signature field position is outside the page dimensions!")));
+    }
+
     /**
      * Mines a certificate whose DER SHA-256 starts with exactly two zero hex digits (about one attempt in 273) by
      * re-signing with a single key pair and only varying the serial number, which keeps this cheap.

@@ -12,6 +12,7 @@ import java.util.Map;
 import net.sf.jsignpdf.types.PageInfo;
 import net.sf.jsignpdf.types.SignatureFieldInfo;
 import net.sf.jsignpdf.utils.PdfUtils;
+import net.sf.jsignpdf.utils.SignaturePositionUtils;
 
 import org.apache.commons.lang3.StringUtils;
 import org.openpdf.text.Rectangle;
@@ -83,20 +84,17 @@ public class PdfExtraInfo {
     }
 
     /**
-     * Returns page info.
-     * 
+     * Returns page info: the size of the page as displayed and its visible (crop box) area.
+     *
      * @param aPage number of page for which size should be returned
-     * @return FloatPoint or null
+     * @return page info or null
      */
     public PageInfo getPageInfo(int aPage) {
         PageInfo tmpResult = null;
         PdfReader reader = null;
         try {
             reader = PdfUtils.getPdfReader(options.getInFile(), options.getPdfOwnerPwdStrX().getBytes());
-            final Rectangle tmpRect = reader.getPageSizeWithRotation(aPage);
-            if (tmpRect != null) {
-                tmpResult = new PageInfo(tmpRect.getRight(), tmpRect.getTop());
-            }
+            tmpResult = pageInfo(reader, aPage);
         } catch (Exception e) {
             // nothing to do
         } finally {
@@ -212,12 +210,64 @@ public class PdfExtraInfo {
     private static float[] relativeRect(PdfReader reader, SignatureFieldInfo field) {
         try {
             final Rectangle page = reader.getPageSize(field.page());
-            return relativeRect(field.llx() - page.getLeft(), field.lly() - page.getBottom(),
+            final float[] rect = relativeRect(field.llx() - page.getLeft(), field.lly() - page.getBottom(),
                     field.urx() - page.getLeft(), field.ury() - page.getBottom(), page.getWidth(), page.getHeight(),
                     reader.getPageRotation(field.page()));
+            return rect == null ? null : toVisible(rect, pageInfo(reader, field.page()));
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static PageInfo pageInfo(PdfReader reader, int page) {
+        final Rectangle media = reader.getPageSize(page);
+        if (media == null) {
+            return null;
+        }
+        Rectangle crop = reader.getCropBox(page);
+        if (crop == null) {
+            crop = media;
+        }
+        return pageInfo(media.getWidth(), media.getHeight(), crop.getLeft() - media.getLeft(),
+                crop.getBottom() - media.getBottom(), crop.getRight() - media.getLeft(),
+                crop.getTop() - media.getBottom(), reader.getPageRotation(page));
+    }
+
+    /**
+     * Builds the page info of a page as displayed from its unrotated media box size and its crop box, the latter
+     * relative to the media box corner. The crop box is clipped to the page; a missing or degenerate one means the
+     * whole page is visible.
+     *
+     * @param rotation the page's {@code /Rotate}, a multiple of 90 (anything else is treated as 0)
+     */
+    static PageInfo pageInfo(float mediaWidth, float mediaHeight, float cropLlx, float cropLly, float cropUrx,
+            float cropUry, int rotation) {
+        final float[] displayed = SignaturePositionUtils.displayedSize(mediaWidth, mediaHeight, rotation);
+        final float displayWidth = displayed[0];
+        final float displayHeight = displayed[1];
+        final float[] crop = relativeRect(Math.max(cropLlx, 0f), Math.max(cropLly, 0f),
+                Math.min(cropUrx, mediaWidth), Math.min(cropUry, mediaHeight), mediaWidth, mediaHeight, rotation);
+        if (crop == null || crop[2] <= 0f || crop[3] <= 0f || cropUrx <= cropLlx || cropUry <= cropLly) {
+            return new PageInfo(displayWidth, displayHeight);
+        }
+        return new PageInfo(displayWidth, displayHeight, crop[0] * displayWidth,
+                (1f - crop[1] - crop[3]) * displayHeight, crop[2] * displayWidth, crop[3] * displayHeight);
+    }
+
+    /**
+     * Re-expresses a rectangle given relative to the whole displayed page (top-left origin) relative to its visible
+     * area, which is what the preview shows.
+     */
+    static float[] toVisible(float[] pageRelative, PageInfo pageInfo) {
+        if (pageInfo == null) {
+            return pageRelative;
+        }
+        final float w = pageInfo.getWidth();
+        final float h = pageInfo.getHeight();
+        final float visibleTop = h - pageInfo.getVisibleY() - pageInfo.getVisibleHeight();
+        return new float[] { (pageRelative[0] * w - pageInfo.getVisibleX()) / pageInfo.getVisibleWidth(),
+                (pageRelative[1] * h - visibleTop) / pageInfo.getVisibleHeight(),
+                pageRelative[2] * w / pageInfo.getVisibleWidth(), pageRelative[3] * h / pageInfo.getVisibleHeight() };
     }
 
     /**
@@ -234,10 +284,10 @@ public class PdfExtraInfo {
         if (pageWidth <= 0f || pageHeight <= 0f) {
             return null;
         }
-        final int rot = ((rotation % 360) + 360) % 360;
-        final boolean swapped = rot == 90 || rot == 270;
-        final float displayWidth = swapped ? pageHeight : pageWidth;
-        final float displayHeight = swapped ? pageWidth : pageHeight;
+        final int rot = SignaturePositionUtils.normalizeRotation(rotation);
+        final float[] displayed = SignaturePositionUtils.displayedSize(pageWidth, pageHeight, rotation);
+        final float displayWidth = displayed[0];
+        final float displayHeight = displayed[1];
 
         // The rotation turns the page clockwise: at 90 the unrotated bottom edge becomes the displayed left
         // edge and the unrotated left edge becomes the displayed top edge, and so on around.

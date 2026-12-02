@@ -49,6 +49,7 @@ import net.sf.jsignpdf.utils.FontUtils;
 import net.sf.jsignpdf.utils.FontUtils.L2Font;
 import net.sf.jsignpdf.utils.KeyStoreUtils;
 import net.sf.jsignpdf.utils.PKCS11Utils;
+import net.sf.jsignpdf.utils.SignaturePositionUtils;
 import net.sf.jsignpdf.utils.TextTimestampSubstitutor;
 
 import org.apache.commons.lang3.ArrayUtils;
@@ -388,7 +389,8 @@ public class OpenPdfSigningEngine implements SigningEngine {
                     if (page < 1 || page > reader.getNumberOfPages()) {
                         page = reader.getNumberOfPages();
                     }
-                    Rectangle signitureRect = computeSignatureRectangle(reader.getPageSize(page), options);
+                    Rectangle signitureRect = computeSignatureRectangle(reader.getPageSize(page),
+                            reader.getPageRotation(page), options);
                     sap.setVisibleSignature(signitureRect, page, null);
                 }
                 if (renderMode == RenderMode.DESCRIPTION_ONLY) {
@@ -582,14 +584,11 @@ public class OpenPdfSigningEngine implements SigningEngine {
         column.go();
     }
 
-    private Rectangle computeSignatureRectangle(Rectangle pageRect, BasicSignerOptions options) {
-        float pgWidth = pageRect.getWidth();
-        float pgHeighth = pageRect.getHeight();
-        return new Rectangle(fixPosition(options.getPositionLLX(), pgWidth), fixPosition(options.getPositionLLY(), pgHeighth),
-                fixPosition(options.getPositionURX(), pgWidth), fixPosition(options.getPositionURY(), pgHeighth));
-    }
-
-    private float fixPosition(float origPos, float base) {
-        return origPos >= 0 ? origPos : base + origPos;
+    private Rectangle computeSignatureRectangle(Rectangle pageRect, int rotation, BasicSignerOptions options) {
+        final float[] size = SignaturePositionUtils.displayedSize(pageRect.getWidth(), pageRect.getHeight(), rotation);
+        return new Rectangle(SignaturePositionUtils.resolve(options.getPositionLLX(), size[0]),
+                SignaturePositionUtils.resolve(options.getPositionLLY(), size[1]),
+                SignaturePositionUtils.resolve(options.getPositionURX(), size[0]),
+                SignaturePositionUtils.resolve(options.getPositionURY(), size[1]));
     }
 }
