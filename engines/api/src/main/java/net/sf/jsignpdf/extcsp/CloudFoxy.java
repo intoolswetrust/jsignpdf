@@ -1,31 +1,43 @@
 package net.sf.jsignpdf.extcsp;
 
 import static net.sf.jsignpdf.Constants.LOGGER;
+import static net.sf.jsignpdf.Constants.RES;
 
-import net.sf.jsignpdf.BasicSignerOptions;
-import net.sf.jsignpdf.Constants;
-import net.sf.jsignpdf.types.HashAlgorithm;
-import org.bouncycastle.util.encoders.Base64;
-
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.io.Reader;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.UnknownHostException;
-import java.nio.ByteBuffer;
-import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
-import java.text.MessageFormat;
 import java.util.LinkedList;
+import java.util.concurrent.ThreadLocalRandom;
 
-import static net.sf.jsignpdf.Constants.RES;
+import org.bouncycastle.util.encoders.Base64;
+import org.bouncycastle.util.encoders.DecoderException;
+import org.bouncycastle.util.encoders.Hex;
+
+import net.sf.jsignpdf.BasicSignerOptions;
+import net.sf.jsignpdf.Constants;
+import net.sf.jsignpdf.types.HashAlgorithm;
 
 /**
  * This class implements a connector to CloudFoxy (https://gitlab.com/cloudfoxy) - a remote API for smart cards.
  */
 public class CloudFoxy implements IExternalCryptoProvider {
+
+    static final int CONNECT_TIMEOUT_MS = 10_000;
+    static final int READ_TIMEOUT_MS = 120_000;
+    static final int MAX_RESPONSE_CHARS = 1024 * 1024;
 
     /**
      * Creates an instance of the class
@@ -54,24 +66,18 @@ public class CloudFoxy implements IExternalCryptoProvider {
      */
     @Override
     public Certificate[] getChain(BasicSignerOptions options) {
-        Certificate[] chain = null;
-
-        String remoteAddress = options.getKsFile();
-        if ((remoteAddress == null) || (!remoteAddress.contains(":")) || (options.getKeyAlias() == null)) {
+        Address address = Address.parse(options.getKsFile());
+        if (address == null || options.getKeyAlias() == null || !isSafeField(options.getKeyAlias())) {
+            LOGGER.severe(RES.get("extcsp.invalidrequest"));
             return null;
         }
 
-        int cmdId = (int) (Math.random() * 100000);
-        String cert_chain_request = MessageFormat.format(">{0}|\n>{1}:CHAIN|", options.getKeyAlias(), cmdId);
-
-        String address[] = options.getKsFile().split(":");
-        String hostname = address[0];
-        int port = Integer.parseInt(address[1]);
+        String certChainRequest = ">" + options.getKeyAlias() + "|\n>" + newCmdId() + ":CHAIN|";
 
         try {
-            String line = readRequest(hostname,port,cert_chain_request);
-
+            String line = readRequest(address.host, address.port, certChainRequest);
             if (line == null) {
+                LOGGER.severe(RES.get("extcsp.nocert", "-"));
                 return null;
             }
             String[] certChain = line.split(":");
@@ -82,26 +88,23 @@ public class CloudFoxy implements IExternalCryptoProvider {
                 LOGGER.severe(RES.get("extcsp.nocert", certChain[1]));
                 return null;
             }
-            chain = new Certificate[certChain.length - 1];
+            Certificate[] chain = new Certificate[certChain.length - 1];
             CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
-            InputStream in;
             for (int i = 1; i < certChain.length; i++) {
-                // convert the certificate
                 byte[] decodedBytes = Base64.decode(certChain[i]);
-                in = new ByteArrayInputStream(decodedBytes);
-                chain[i - 1] = certFactory.generateCertificate(in);
+                chain[i - 1] = certFactory.generateCertificate(new ByteArrayInputStream(decodedBytes));
             }
+            return chain;
         } catch (UnknownHostException ex) {
-            LOGGER.severe(RES.get("extcsp.nohost", hostname, ex.getMessage()));
-            return null;
+            LOGGER.severe(RES.get("extcsp.nohost", address.host, ex.getMessage()));
         } catch (IOException ex) {
             LOGGER.severe(RES.get("extcsp.iohost", ex.getMessage()));
-            return null;
+        } catch (DecoderException ex) {
+            LOGGER.severe(RES.get("extcsp.nocert", ex.getMessage()));
         } catch (CertificateException ex) {
             LOGGER.severe(RES.get("extcsp.certfactory", ex.getMessage()));
         }
-
-        return chain;
+        return null;
     }
 
     /**
@@ -114,45 +117,34 @@ public class CloudFoxy implements IExternalCryptoProvider {
      */
     @Override
     public byte[] getSignature(BasicSignerOptions options, byte[] fingerprint) {
-        byte[] signature = null;
         HashAlgorithm hashAlgorithm = options.getHashAlgorithmX();
 
         if ((hashAlgorithm != HashAlgorithm.SHA1) && (hashAlgorithm != HashAlgorithm.SHA256)) {
-            LOGGER.severe(RES.get("extcsp.unknownhashalg", options.getHashAlgorithm().getAlgorithmName()));
+            LOGGER.severe(RES.get("extcsp.unknownhashalg", hashAlgorithm.getAlgorithmName()));
             return null;
         }
 
-        // we first need to compute a new hash - of the authenticated attribute
+        Address address = Address.parse(options.getKsFile());
+        String alias = options.getKeyAlias();
+        String pin = options.getKeyPasswdStr() != null ? options.getKeyPasswdStr() : "";
+        if (address == null || alias == null || !isSafeField(alias) || !isSafeField(pin)) {
+            LOGGER.severe(RES.get("extcsp.invalidrequest"));
+            return null;
+        }
+
         final MessageDigest messageDigestInner;
         try {
             messageDigestInner = MessageDigest.getInstance(hashAlgorithm.getAlgorithmName());
         } catch (NoSuchAlgorithmException e) {
             return null;
         }
-        messageDigestInner.update(fingerprint, 0, fingerprint.length);
-        byte hashInner[] = messageDigestInner.digest();
+        byte[] hashInner = messageDigestInner.digest(fingerprint);
+        String hex = Hex.toHexString(hashInner).toUpperCase();
 
-        // we need to encode the hash into he
-        StringBuilder hex = new StringBuilder();
-        for (byte one_byte : hashInner) {
-            hex.append(String.format("%02X", one_byte));
-        }
-        int cmdId = (int) (Math.random() * 100000);
-
-        String signing_request;
-        if (options.getKeyPasswdStr() != null) {
-            signing_request = MessageFormat.format(">{0}:{1}|\n>{2}:SIGN:{3}|", options.getKeyAlias(),
-                    options.getKeyPasswdStr(), cmdId, hex.toString());
-        } else {
-            signing_request = MessageFormat.format(">{0}|\n>{2}:SIGN:{3}|", options.getKeyAlias(), cmdId, hex.toString());
-        }
-
-        String address[] = options.getKsFile().split(":");
-        String hostname = address[0];
-        int port = Integer.parseInt(address[1]);
+        String signingRequest = ">" + alias + ":" + pin + "|\n>" + newCmdId() + ":SIGN:" + hex + "|";
 
         try {
-            String line = readRequest(hostname,port,signing_request);
+            String line = readRequest(address.host, address.port, signingRequest);
             if (line == null) {
                 LOGGER.severe(RES.get("extcsp.nosignature"));
                 return null;
@@ -160,23 +152,19 @@ public class CloudFoxy implements IExternalCryptoProvider {
             String[] signatureParts = line.split(":");
             if (signatureParts.length < 2) {
                 LOGGER.severe(RES.get("extcsp.nosignature"));
-            } else if ((signatureParts[1].length() < 5) || ((signatureParts[1].length() % 2) != 0)) {
+            } else if (signatureParts[1].length() < 5) {
                 LOGGER.severe(RES.get("extcsp.nosignatureerr", signatureParts[1]));
             } else {
-                // convert the signature from hex to binary
-                int len = signatureParts[1].length(); // there's "@@" at the end - now on the new line
-                signature = new byte[len / 2];
-                for (int i = 0; i < len; i += 2) {
-                    signature[i / 2] = (byte) ((Character.digit(signatureParts[1].charAt(i), 16) << 4)
-                            + Character.digit(signatureParts[1].charAt(i + 1), 16));
-                }
+                return Hex.decode(signatureParts[1]);
             }
         } catch (UnknownHostException ex) {
-            LOGGER.severe(RES.get("extcsp.nohost", hostname, ex.getMessage()));
+            LOGGER.severe(RES.get("extcsp.nohost", address.host, ex.getMessage()));
         } catch (IOException ex) {
             LOGGER.severe(RES.get("extcsp.iohost", ex.getMessage()));
+        } catch (DecoderException ex) {
+            LOGGER.severe(RES.get("extcsp.nosignatureerr", ex.getMessage()));
         }
-        return signature;
+        return null;
     }
 
     /**
@@ -188,40 +176,33 @@ public class CloudFoxy implements IExternalCryptoProvider {
      */
     @Override
     public LinkedList<String> getAliasesList(BasicSignerOptions options) throws NullPointerException {
-
-        LinkedList<String> aliasList;
-
-        if ((options.getKsFile() == null) || (!options.getKsFile().contains(":"))) {
+        Address address = Address.parse(options.getKsFile());
+        if (address == null) {
             throw new NullPointerException(RES.get("error.keystoreNull"));
-        } else {
-            int cmdId = (int) (Math.random() * 100000);
-            String address[] = options.getKsFile().split(":");
-            try {
-                String alias_request = ">all readers\n>" + cmdId + ":ALIASES";
-                String aliasesRaw= readRequest(address[0], Integer.parseInt(address[1]),alias_request);
-
-                String aliases_response[] = aliasesRaw.split(":");
-                aliasList = new LinkedList<String>();
-                if (aliases_response.length >= 2) {
-                    String aliases64[] = aliases_response[1].split("\\|");
-                    int partCounter = 0;
-                    for (String each_alias : aliases64) {
-                        Charset utf8Charset = Charset.forName("UTF-8");
-                        String name = utf8Charset.decode(ByteBuffer.wrap(Base64.decode(each_alias))).toString();
-                        aliasList.add(name);
-                    }
-                }
-            } catch (UnknownHostException ex) {
-                LOGGER.severe(RES.get("extcsp.nohost", address[0], ex.getMessage()));
-                throw new NullPointerException(RES.get("error.keystoreNull"));
-            } catch (IOException ex) {
-                LOGGER.severe(RES.get("extcsp.iohost", ex.getMessage()));
-                throw new NullPointerException(RES.get("error.keystoreNull"));
-            } catch (Exception ex) {
+        }
+        String aliasRequest = ">all readers\n>" + newCmdId() + ":ALIASES";
+        try {
+            String aliasesRaw = readRequest(address.host, address.port, aliasRequest);
+            if (aliasesRaw == null) {
+                LOGGER.severe(RES.get("extcsp.noaliases"));
                 throw new NullPointerException(RES.get("error.keystoreNull"));
             }
+            String[] aliasesResponse = aliasesRaw.split(":");
+            LinkedList<String> aliasList = new LinkedList<>();
+            if (aliasesResponse.length >= 2) {
+                for (String eachAlias : aliasesResponse[1].split("\\|")) {
+                    aliasList.add(new String(Base64.decode(eachAlias), StandardCharsets.UTF_8));
+                }
+            }
+            return aliasList;
+        } catch (UnknownHostException ex) {
+            LOGGER.severe(RES.get("extcsp.nohost", address.host, ex.getMessage()));
+        } catch (IOException ex) {
+            LOGGER.severe(RES.get("extcsp.iohost", ex.getMessage()));
+        } catch (DecoderException ex) {
+            LOGGER.severe(RES.get("extcsp.noaliases"));
         }
-        return aliasList;
+        throw new NullPointerException(RES.get("error.keystoreNull"));
     }
 
     /**
@@ -233,17 +214,79 @@ public class CloudFoxy implements IExternalCryptoProvider {
      * @return first line of the response as a String
      * @throws IOException when the request fails
      */
-
     public String readRequest(String hostName, int port, String requestMessage) throws IOException {
-        Socket socket = new Socket(hostName, port);
-        OutputStream output = socket.getOutputStream();
-        PrintWriter writer = new PrintWriter(output, true);
-        writer.println(requestMessage);
-        InputStream input = socket.getInputStream();
-        BufferedReader reader_sock = new BufferedReader(new InputStreamReader(input));
-        String readInfo = reader_sock.readLine();
-        socket.close();
-        return readInfo;
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress(hostName, port), CONNECT_TIMEOUT_MS);
+            socket.setSoTimeout(READ_TIMEOUT_MS);
+            PrintWriter writer = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8),
+                    true);
+            writer.println(requestMessage);
+            Reader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+            return readLine(reader, MAX_RESPONSE_CHARS);
+        }
     }
 
+    static String readLine(Reader reader, int maxChars) throws IOException {
+        StringBuilder line = new StringBuilder();
+        int c;
+        while ((c = reader.read()) != -1) {
+            if (c == '\n') {
+                break;
+            }
+            if (line.length() >= maxChars) {
+                throw new IOException("Response exceeds " + maxChars + " characters");
+            }
+            line.append((char) c);
+        }
+        if (c == -1 && line.length() == 0) {
+            return null;
+        }
+        int len = line.length();
+        if (len > 0 && line.charAt(len - 1) == '\r') {
+            line.setLength(len - 1);
+        }
+        return line.toString();
+    }
+
+    private static int newCmdId() {
+        return ThreadLocalRandom.current().nextInt(100000);
+    }
+
+    // ':' is left allowed: the server splits "alias:pin" itself, and the CHAIN request carries the alias alone.
+    static boolean isSafeField(String value) {
+        return value.indexOf('|') < 0 && value.indexOf('\n') < 0 && value.indexOf('\r') < 0;
+    }
+
+    static final class Address {
+        final String host;
+        final int port;
+
+        private Address(String host, int port) {
+            this.host = host;
+            this.port = port;
+        }
+
+        static Address parse(String hostAndPort) {
+            if (hostAndPort == null) {
+                return null;
+            }
+            int colon = hostAndPort.lastIndexOf(':');
+            if (colon <= 0) {
+                return null;
+            }
+            String host = hostAndPort.substring(0, colon).trim();
+            if (host.startsWith("[") && host.endsWith("]")) {
+                host = host.substring(1, host.length() - 1);
+            }
+            if (host.isEmpty()) {
+                return null;
+            }
+            try {
+                int port = Integer.parseInt(hostAndPort.substring(colon + 1).trim());
+                return port > 0 && port <= 65535 ? new Address(host, port) : null;
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+    }
 }
