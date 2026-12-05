@@ -4,10 +4,13 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -145,6 +148,18 @@ public class CloudFoxyTest {
         CloudFoxy.Address address = CloudFoxy.Address.parse("host:8080");
         assertEquals("host", address.host);
         assertEquals(8080, address.port);
+        address = CloudFoxy.Address.parse("[::1]:8080");
+        assertEquals("::1", address.host);
+        assertEquals(8080, address.port);
+    }
+
+    @Test
+    public void readLineBounded() throws Exception {
+        assertEquals(">1:OK", CloudFoxy.readLine(new StringReader(">1:OK\r\nrest"), 10));
+        assertEquals("", CloudFoxy.readLine(new StringReader("\n"), 10));
+        assertNull(CloudFoxy.readLine(new StringReader(""), 10));
+        assertEquals("0123456789", CloudFoxy.readLine(new StringReader("0123456789"), 10));
+        assertThrows(IOException.class, () -> CloudFoxy.readLine(new StringReader("0123456789A"), 10));
     }
 
     @Test

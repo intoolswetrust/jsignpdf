@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
+import java.io.Reader;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.UnknownHostException;
@@ -36,6 +37,7 @@ public class CloudFoxy implements IExternalCryptoProvider {
 
     static final int CONNECT_TIMEOUT_MS = 10_000;
     static final int READ_TIMEOUT_MS = 120_000;
+    static final int MAX_RESPONSE_CHARS = 1024 * 1024;
 
     /**
      * Creates an instance of the class
@@ -219,15 +221,38 @@ public class CloudFoxy implements IExternalCryptoProvider {
             PrintWriter writer = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8),
                     true);
             writer.println(requestMessage);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-            return reader.readLine();
+            Reader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+            return readLine(reader, MAX_RESPONSE_CHARS);
         }
+    }
+
+    static String readLine(Reader reader, int maxChars) throws IOException {
+        StringBuilder line = new StringBuilder();
+        int c;
+        while ((c = reader.read()) != -1) {
+            if (c == '\n') {
+                break;
+            }
+            if (line.length() >= maxChars) {
+                throw new IOException("Response exceeds " + maxChars + " characters");
+            }
+            line.append((char) c);
+        }
+        if (c == -1 && line.length() == 0) {
+            return null;
+        }
+        int len = line.length();
+        if (len > 0 && line.charAt(len - 1) == '\r') {
+            line.setLength(len - 1);
+        }
+        return line.toString();
     }
 
     private static int newCmdId() {
         return ThreadLocalRandom.current().nextInt(100000);
     }
 
+    // ':' is left allowed: the server splits "alias:pin" itself, and the CHAIN request carries the alias alone.
     static boolean isSafeField(String value) {
         return value.indexOf('|') < 0 && value.indexOf('\n') < 0 && value.indexOf('\r') < 0;
     }
@@ -245,13 +270,20 @@ public class CloudFoxy implements IExternalCryptoProvider {
             if (hostAndPort == null) {
                 return null;
             }
-            String[] parts = hostAndPort.split(":");
-            if (parts.length < 2 || parts[0].isEmpty()) {
+            int colon = hostAndPort.lastIndexOf(':');
+            if (colon <= 0) {
+                return null;
+            }
+            String host = hostAndPort.substring(0, colon).trim();
+            if (host.startsWith("[") && host.endsWith("]")) {
+                host = host.substring(1, host.length() - 1);
+            }
+            if (host.isEmpty()) {
                 return null;
             }
             try {
-                int port = Integer.parseInt(parts[1].trim());
-                return port > 0 && port <= 65535 ? new Address(parts[0].trim(), port) : null;
+                int port = Integer.parseInt(hostAndPort.substring(colon + 1).trim());
+                return port > 0 && port <= 65535 ? new Address(host, port) : null;
             } catch (NumberFormatException e) {
                 return null;
             }
