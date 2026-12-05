@@ -193,7 +193,7 @@ public class CertificateInfoTest {
     }
 
     /**
-     * Mines a certificate whose DER SHA-256 starts with a {@code 0x00} byte (about one attempt in 256) by
+     * Mines a certificate whose DER SHA-256 starts with exactly one {@code 0x00} byte (about one attempt in 256) by
      * re-signing with a single key pair and only varying the serial number, which keeps this cheap.
      */
     private static X509Certificate withLeadingZeroDigestByte() throws Exception {
@@ -210,7 +210,8 @@ public class CertificateInfoTest {
         for (int serial = 1; serial < 20000; serial++) {
             final X509CertificateHolder holder = new JcaX509v3CertificateBuilder(name, BigInteger.valueOf(serial),
                     notBefore, notAfter, name, keyPair.getPublic()).build(signer);
-            if (sha256.digest(holder.getEncoded())[0] == 0) {
+            final byte[] digest = sha256.digest(holder.getEncoded());
+            if (digest[0] == 0 && digest[1] != 0) {
                 return new JcaX509CertificateConverter().setProvider(BouncyCastleProvider.PROVIDER_NAME)
                         .getCertificate(holder);
             }
