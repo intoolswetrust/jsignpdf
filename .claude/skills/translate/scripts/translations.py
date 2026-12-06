@@ -68,6 +68,10 @@ def is_message_format(en_value):
 def validate(key, en_value, value):
     """Return (errors, warnings) for one translated value."""
     errors, warnings = [], []
+    if not isinstance(value, str):
+        return ["value is not a JSON string"], warnings
+    if (len(value) - len(value.rstrip("\\"))) % 2 == 1:
+        errors.append("trailing backslash would join the next line; write \\\\ for a literal one")
     if "\n" in value or "\r" in value:
         errors.append("literal line break; use \\n")
     if not value.strip():

@@ -19,7 +19,7 @@ Regional variants such as `pt_BR` only override their parent (`pt`), so `status`
 
 ## Steps
 
-1. Run `status` from the repo root. Stop if nothing is missing. Report pre-existing `check` ERRORs to the user, but don't fix them unasked.
+1. Ask the user to commit and push pending Weblate changes and lock the component (or confirm nothing is pending), so the PR does not conflict with Weblate. Run `status` from the repo root. Stop if nothing is missing. Report pre-existing `check` ERRORs to the user, but don't fix them unasked.
 2. For each language with missing keys, `export` to `<scratchpad>/translate/<lang>.json`.
 3. Spawn one `general-purpose` subagent per language **in a single message**, so they run in parallel, with the prompt below.
 4. When all of them have finished, run `status` and `check`, then `git diff --stat`. Run `mvn -pl jsignpdf -am test -Dtest=FxTranslationsTest -Dsurefire.failIfNoSpecifiedTests=false`.
