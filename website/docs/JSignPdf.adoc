@@ -395,7 +395,7 @@ usage: jsignpdf [file1.pdf [file2.pdf ...]] [-a] [--bg-path
 | Lists keys in the chosen keystore.
 
 | `-lkp, --list-keystore-providers`
-| Lists the PKCS#11 profiles with their label, keystore types and state. Every profile is registered to report its state. See <<Using hardware tokens for signing>>.
+| Lists the PKCS#11 profiles with their label, keystore types and state. The PKCS#11 library of each profile is loaded to determine its state. See <<Using hardware tokens for signing>>.
 
 | `-le, --list-engines`
 | Lists the available signing engines (use as values for `-eng`). See <<Signing engines>>.
