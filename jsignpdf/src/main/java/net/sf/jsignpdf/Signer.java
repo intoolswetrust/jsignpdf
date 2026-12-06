@@ -111,8 +111,8 @@ public class Signer {
     }
 
     /**
-     * Prints every PKCS#11 profile with its state. Each usable profile is registered to report it. Used by the
-     * {@code --list-keystore-providers} command.
+     * Prints every PKCS#11 profile with its state. The PKCS#11 library of each profile is loaded to determine the
+     * state. Used by the {@code --list-keystore-providers} command.
      */
     private static void listKeyStoreProviders() {
         final Pkcs11Profiles profiles = Pkcs11Profiles.getInstance();
