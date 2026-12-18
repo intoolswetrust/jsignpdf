@@ -3,12 +3,14 @@ package net.sf.jsignpdf.ssl;
 import static net.sf.jsignpdf.Constants.LOGGER;
 
 import java.io.IOException;
+import java.security.GeneralSecurityException;
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.CertificateException;
+import java.util.Arrays;
 
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.HttpsURLConnection;
@@ -65,32 +67,64 @@ public class SSLInitializer {
     }
 
     /**
-     * @param options
-     * @throws NoSuchAlgorithmException
-     * @throws IOException
-     * @throws CertificateException
-     * @throws KeyStoreException
-     * @throws KeyManagementException
-     * @throws UnrecoverableKeyException
+     * Sets the default HTTPS socket factory used for the TSA connection, with a client-certificate key manager only when
+     * {@link #usesTsaClientCertificate(BasicSignerOptions)} holds.
+     *
+     * @param options signer options; may be {@code null}
+     * @throws KeyStoreException when the TSA certificate file cannot be opened
+     * @throws UnrecoverableKeyException when the key in the TSA certificate file cannot be read
      */
     public static void init(BasicSignerOptions options) throws NoSuchAlgorithmException, KeyManagementException,
             KeyStoreException, CertificateException, IOException, UnrecoverableKeyException {
         KeyManager[] km = null;
-        if (options != null && options.getTsaServerAuthn() == ServerAuthentication.CERTIFICATE) {
-            char[] pwd = null;
-            if (StringUtils.isNotEmpty(options.getTsaCertFilePwd())) {
-                pwd = options.getTsaCertFilePwd().toCharArray();
-            }
-            LOGGER.info(Constants.RES.get("ssl.keymanager.init", options.getTsaCertFile()));
-            final String ksType = StringUtils.defaultIfBlank(options.getTsaCertFileType(), "PKCS12");
-            KeyStore keyStore = KeyStoreUtils.loadKeyStore(ksType, options.getTsaCertFile(), pwd);
-            KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-            keyManagerFactory.init(keyStore, pwd);
-            km = keyManagerFactory.getKeyManagers();
+        if (usesTsaClientCertificate(options)) {
+            km = tsaKeyManagers(options);
         }
         SSLContext sslContext = SSLContext.getInstance("TLS");
         sslContext.init(km, TRUST_MANAGERS, null);
 
         HttpsURLConnection.setDefaultSSLSocketFactory(sslContext.getSocketFactory());
+    }
+
+    private static KeyManager[] tsaKeyManagers(BasicSignerOptions options)
+            throws NoSuchAlgorithmException, KeyStoreException, UnrecoverableKeyException {
+        final String certFile = options.getTsaCertFile();
+        LOGGER.info(Constants.RES.get("ssl.keymanager.init", certFile));
+        final String ksType = StringUtils.defaultIfBlank(options.getTsaCertFileType(), "PKCS12");
+        final char[] pwd = StringUtils.isNotEmpty(options.getTsaCertFilePwd()) ? options.getTsaCertFilePwd().toCharArray()
+                : null;
+        try {
+            final KeyStore keyStore;
+            try {
+                keyStore = KeyStoreUtils.openKeyStore(ksType, certFile, pwd);
+            } catch (GeneralSecurityException | IOException e) {
+                throw new KeyStoreException(Constants.RES.get("ssl.keymanager.loadFailed", certFile), e);
+            }
+            final KeyManagerFactory keyManagerFactory = KeyManagerFactory
+                    .getInstance(KeyManagerFactory.getDefaultAlgorithm());
+            try {
+                // PKCS12 throws a NullPointerException on a null key password.
+                keyManagerFactory.init(keyStore, pwd != null ? pwd : new char[0]);
+            } catch (UnrecoverableKeyException e) {
+                final UnrecoverableKeyException wrapped = new UnrecoverableKeyException(
+                        Constants.RES.get("ssl.keymanager.keyFailed", certFile));
+                wrapped.initCause(e);
+                throw wrapped;
+            }
+            return keyManagerFactory.getKeyManagers();
+        } finally {
+            if (pwd != null) {
+                Arrays.fill(pwd, '\0');
+            }
+        }
+    }
+
+    /**
+     * Returns true when signing with the given options contacts a TSA that requires a client certificate.
+     */
+    static boolean usesTsaClientCertificate(BasicSignerOptions options) {
+        return options != null && options.isTimestampX() && StringUtils.isNotEmpty(options.getTsaUrl())
+                && options.getTsaServerAuthn() == ServerAuthentication.CERTIFICATE
+                && StringUtils.isNotBlank(options.getTsaCertFile());
     }
 }

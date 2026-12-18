@@ -8,6 +8,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.KeyStoreSpi;
@@ -363,12 +364,27 @@ public class KeyStoreUtils {
         if (StringUtils.isEmpty(aKsType) && StringUtils.isEmpty(aKsFile)) {
             return loadCacertsKeyStore(null);
         }
+        try {
+            return openKeyStore(aKsType, aKsFile, aKsPasswd);
+        } catch (Pkcs11Exception e) {
+            throw e;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
 
+    /**
+     * Opens the given keystore like {@link #loadKeyStore(String, String, char[])}, but reports failures instead of
+     * returning {@code null}.
+     */
+    public static KeyStore openKeyStore(String aKsType, final String aKsFile, final char[] aKsPasswd)
+            throws GeneralSecurityException, IOException {
         if (StringUtils.isEmpty(aKsType)) {
             aKsType = KeyStore.getDefaultType();
         }
 
-        KeyStore tmpKs = null;
+        final KeyStore tmpKs;
         InputStream tmpIS = null;
         try {
             final Provider tmpProvider = Pkcs11Profiles.getInstance().provider(null, aKsType);
@@ -382,11 +398,6 @@ public class KeyStoreUtils {
             }
             tmpKs.load(tmpIS, aKsPasswd);
             fixAliases(tmpKs);
-        } catch (Pkcs11Exception e) {
-            throw e;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
         } finally {
             IOUtils.closeQuietly(tmpIS);
         }
