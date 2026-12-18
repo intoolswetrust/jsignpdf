@@ -100,7 +100,7 @@ public class OpenPdfSigningEngine implements SigningEngine {
             Capability.VISIBLE_RENDER_MODE_NAME_AND_DESCRIPTION, Capability.VISIBLE_BACKGROUND_IMAGE,
             Capability.VISIBLE_BACKGROUND_IMAGE_SCALE, Capability.VISIBLE_SIGNATURE_GRAPHIC, Capability.VISIBLE_CUSTOM_FONT,
             Capability.ACRO6_LAYERS, Capability.SIGN_EXISTING_FIELD,
-            Capability.TSA, Capability.TSA_POLICY_OID, Capability.TSA_BASIC_AUTH, Capability.OCSP_EMBED,
+            Capability.TSA, Capability.TSA_POLICY_OID, Capability.TSA_BASIC_AUTH, Capability.TSA_CLIENT_CERT, Capability.OCSP_EMBED,
             Capability.CRL_EMBED,
             Capability.PROXY_SUPPORT,
             Capability.EXTERNAL_DIGEST, Capability.PKCS11_PROVIDER));

@@ -7,14 +7,19 @@ import static net.sf.jsignpdf.Constants.L2TEXT_PLACEHOLDER_SIGNER;
 import static net.sf.jsignpdf.Constants.L2TEXT_PLACEHOLDER_TIMESTAMP;
 import static net.sf.jsignpdf.Constants.L2TEXT_PLACEHOLDER_CERTIFICATE;
 import static net.sf.jsignpdf.Constants.L2TEXT_FONT_PATH;
+import static net.sf.jsignpdf.Constants.KEYSTORE_TYPE_CLOUDFOXY;
 import static net.sf.jsignpdf.Constants.LOGGER;
 import static net.sf.jsignpdf.Constants.RES;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.Proxy;
 import java.net.URI;
+import java.security.KeyStore;
+import java.security.KeyStoreException;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateEncodingException;
@@ -23,8 +28,10 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
@@ -33,12 +40,14 @@ import java.util.regex.Pattern;
 
 import javax.naming.ldap.LdapName;
 import javax.naming.ldap.Rdn;
+import javax.net.ssl.KeyManagerFactory;
 
 import net.sf.jsignpdf.BasicSignerOptions;
 import net.sf.jsignpdf.PrivateKeyInfo;
 import net.sf.jsignpdf.engine.Capability;
 import net.sf.jsignpdf.engine.EngineConfig;
 import net.sf.jsignpdf.engine.SigningEngine;
+import net.sf.jsignpdf.pkcs11.Pkcs11Profiles;
 import net.sf.jsignpdf.types.BufferingMode;
 import net.sf.jsignpdf.types.CertificationLevel;
 import net.sf.jsignpdf.types.HashAlgorithm;
@@ -199,7 +208,7 @@ public class DssSigningEngine implements SigningEngine {
             Capability.VISIBLE_RENDER_MODE_GRAPHIC_AND_DESCRIPTION,
             Capability.SIGN_EXISTING_FIELD,
 
-            Capability.TSA, Capability.TSA_POLICY_OID, Capability.TSA_BASIC_AUTH,
+            Capability.TSA, Capability.TSA_POLICY_OID, Capability.TSA_BASIC_AUTH, Capability.TSA_CLIENT_CERT,
             Capability.DOC_TIMESTAMP,
             Capability.OCSP_EMBED, Capability.CRL_EMBED,
 
@@ -461,6 +470,11 @@ public class DssSigningEngine implements SigningEngine {
             } else {
                 LOGGER.log(Level.SEVERE, RES.get("console.exception"), e);
             }
+        } catch (TsaClientCertificateException e) {
+            LOGGER.severe(e.getMessage());
+            if (e.getCause() != null) {
+                LOGGER.log(Level.FINE, "TSA client certificate failure", e.getCause());
+            }
         } catch (Exception e) {
             final String httpHint = remoteHttpErrorHint(e);
             LOGGER.log(Level.SEVERE, httpHint != null ? httpHint : RES.get("console.exception"), e);
@@ -586,6 +600,11 @@ public class DssSigningEngine implements SigningEngine {
             }
             LOGGER.info(RES.get("console.dss.timestamp.done", outFile));
             finished = true;
+        } catch (TsaClientCertificateException e) {
+            LOGGER.severe(e.getMessage());
+            if (e.getCause() != null) {
+                LOGGER.log(Level.FINE, "TSA client certificate failure", e.getCause());
+            }
         } catch (Exception e) {
             final String httpHint = remoteHttpErrorHint(e);
             LOGGER.log(Level.SEVERE, httpHint != null ? httpHint : RES.get("console.exception"), e);
@@ -753,7 +772,7 @@ public class DssSigningEngine implements SigningEngine {
     }
 
     private OnlineTSPSource buildTspSource(BasicSignerOptions options, ProxyConfig proxyConfig,
-            EngineConfig engineConfig) {
+            EngineConfig engineConfig) throws TsaClientCertificateException {
         final String tsaUrl = options.getTsaUrl();
         final TimestampDataLoader tsDataLoader = new TimestampDataLoader();
         tsDataLoader.setProxyConfig(proxyConfig);
@@ -762,6 +781,8 @@ public class DssSigningEngine implements SigningEngine {
             tsDataLoader.addAuthentication(tsaUri.getHost(), resolvePort(tsaUri), null,
                     StringUtils.defaultString(options.getTsaUser()),
                     StringUtils.defaultString(options.getTsaPasswd()).toCharArray());
+        } else if (options.getTsaServerAuthn() == ServerAuthentication.CERTIFICATE) {
+            configureTsaClientCertificate(tsDataLoader, options);
         }
         final OnlineTSPSource tspSource = new OnlineTSPSource(tsaUrl, tsDataLoader);
         if (engineConfig.getBoolean(KEY_TSA_NONCE, true)) {
@@ -773,6 +794,68 @@ public class DssSigningEngine implements SigningEngine {
             tspSource.setPolicyOid(policyOid);
         }
         return tspSource;
+    }
+
+    /**
+     * Hands the TSA client keystore to DSS's data loader (issue 570); {@code SSLInitializer} does not reach DSS's
+     * HTTP client. The keystore is opened here first so problems are reported by name, not as a TLS failure.
+     */
+    static void configureTsaClientCertificate(TimestampDataLoader loader, BasicSignerOptions options)
+            throws TsaClientCertificateException {
+        final String certFile = options.getTsaCertFile();
+        if (StringUtils.isBlank(certFile)) {
+            throw new TsaClientCertificateException(RES.get("console.dss.tsaCertMissing"), null);
+        }
+        final String ksType = StringUtils.defaultIfBlank(options.getTsaCertFileType(), "PKCS12").trim();
+        if (!isFileKeyStoreType(ksType)) {
+            throw new TsaClientCertificateException(RES.get("console.dss.tsaCertNotFile", ksType), null);
+        }
+        final char[] pwd = StringUtils.defaultString(options.getTsaCertFilePwd()).toCharArray();
+        final KeyStore keyStore;
+        try (InputStream is = new FileInputStream(certFile)) {
+            keyStore = KeyStore.getInstance(ksType);
+            keyStore.load(is, pwd);
+        } catch (Exception e) {
+            throw new TsaClientCertificateException(RES.get("console.dss.tsaCertLoadFailed", certFile), e);
+        }
+        try {
+            if (!hasKeyEntry(keyStore)) {
+                throw new TsaClientCertificateException(RES.get("console.dss.tsaCertNoKey", certFile), null);
+            }
+            KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).init(keyStore, pwd);
+        } catch (TsaClientCertificateException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new TsaClientCertificateException(RES.get("console.dss.tsaCertKeyFailed", certFile), e);
+        }
+        LOGGER.info(RES.get("ssl.keymanager.init", certFile));
+        loader.setSslKeystore(new FileDocument(certFile));
+        loader.setSslKeystoreType(ksType);
+        loader.setSslKeystorePassword(pwd);
+    }
+
+    private static boolean isFileKeyStoreType(String ksType) {
+        final String upper = ksType.toUpperCase(Locale.ROOT);
+        return !Pkcs11Profiles.isPkcs11Type(ksType) && !upper.startsWith("WINDOWS-")
+                && !upper.startsWith("KEYCHAINSTORE") && !upper.equals(KEYSTORE_TYPE_CLOUDFOXY.toUpperCase(Locale.ROOT));
+    }
+
+    private static boolean hasKeyEntry(KeyStore keyStore) throws KeyStoreException {
+        for (Enumeration<String> aliases = keyStore.aliases(); aliases.hasMoreElements();) {
+            if (keyStore.isKeyEntry(aliases.nextElement())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The message is user-facing and already translated. */
+    static final class TsaClientCertificateException extends Exception {
+        private static final long serialVersionUID = 1L;
+
+        TsaClientCertificateException(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
     /**

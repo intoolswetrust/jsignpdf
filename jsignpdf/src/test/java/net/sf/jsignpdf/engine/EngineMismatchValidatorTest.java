@@ -50,6 +50,31 @@ public class EngineMismatchValidatorTest {
     }
 
     @Test
+    public void tsaClientCertificateNeedsTheCapability() {
+        BasicSignerOptions opts = new BasicSignerOptions();
+        opts.setAdvanced(true);
+        opts.setTimestamp(true);
+        opts.setTsaUrl("https://tsa.example/");
+        opts.setTsaServerAuthn(net.sf.jsignpdf.types.ServerAuthentication.CERTIFICATE);
+        StubSigningEngine without = new StubSigningEngine("tsaOnly", Capability.TSA);
+        assertTrue(caps(EngineMismatchValidator.findMismatches(opts, without)).contains(Capability.TSA_CLIENT_CERT));
+        StubSigningEngine with = new StubSigningEngine("tsaCert", Capability.TSA, Capability.TSA_CLIENT_CERT);
+        assertFalse(caps(EngineMismatchValidator.findMismatches(opts, with)).contains(Capability.TSA_CLIENT_CERT));
+
+        opts.setTimestampOnly(true);
+        StubSigningEngine docTs = new StubSigningEngine("docTs", Capability.DOC_TIMESTAMP, Capability.TSA);
+        assertEquals(EnumSet.of(Capability.TSA_CLIENT_CERT), caps(EngineMismatchValidator.findMismatches(opts, docTs)));
+    }
+
+    @Test
+    public void tsaClientCertificateIsSupportedByBothBundledEngines() {
+        assertTrue(new net.sf.jsignpdf.engine.openpdf.OpenPdfSigningEngine().capabilities()
+                .contains(Capability.TSA_CLIENT_CERT));
+        assertTrue(new net.sf.jsignpdf.engine.dss.DssSigningEngine().capabilities()
+                .contains(Capability.TSA_CLIENT_CERT));
+    }
+
+    @Test
     public void defaultsProduceNoHashOrOverwriteMismatch() {
         // A fresh options object carries the global default hash (never explicitly chosen) and append
         // (incremental) mode on. An unchosen default is the engine's problem to honour/upgrade, and
