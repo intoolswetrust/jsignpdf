@@ -13,6 +13,7 @@ import java.math.BigInteger;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
+import java.security.KeyStoreException;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
@@ -126,6 +127,18 @@ public class SSLInitializerTest {
             fail("UnrecoverableKeyException expected");
         } catch (UnrecoverableKeyException e) {
             assertEquals(Constants.RES.get("ssl.keymanager.keyFailed", p12File.getAbsolutePath()), e.getMessage());
+            assertNotNull(e.getCause());
+        }
+    }
+
+    @Test
+    public void wrongPasswordReportsLoadFailureWithCause() throws Exception {
+        BasicSignerOptions options = certAuthOptions(true, "wrong");
+        try {
+            SSLInitializer.init(options);
+            fail("KeyStoreException expected");
+        } catch (KeyStoreException e) {
+            assertEquals(Constants.RES.get("ssl.keymanager.loadFailed", p12File.getAbsolutePath()), e.getMessage());
             assertNotNull(e.getCause());
         }
     }
