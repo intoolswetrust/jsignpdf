@@ -65,32 +65,55 @@ public class SSLInitializer {
     }
 
     /**
-     * @param options
-     * @throws NoSuchAlgorithmException
-     * @throws IOException
-     * @throws CertificateException
-     * @throws KeyStoreException
-     * @throws KeyManagementException
-     * @throws UnrecoverableKeyException
+     * Sets the default HTTPS socket factory used for the TSA connection. A client-certificate key manager is set up only
+     * when the signature is timestamped, the TSA uses certificate authentication and a certificate file is configured.
+     * The TSA settings are persisted in the user's configuration even while timestamping is off, so they must not be
+     * used unless the timestamp is actually requested (issue 535).
+     *
+     * @param options signer options; may be {@code null}
+     * @throws UnrecoverableKeyException when the key in the TSA certificate file cannot be read, typically because its
+     *         password is missing or wrong
      */
     public static void init(BasicSignerOptions options) throws NoSuchAlgorithmException, KeyManagementException,
             KeyStoreException, CertificateException, IOException, UnrecoverableKeyException {
         KeyManager[] km = null;
-        if (options != null && options.getTsaServerAuthn() == ServerAuthentication.CERTIFICATE) {
-            char[] pwd = null;
-            if (StringUtils.isNotEmpty(options.getTsaCertFilePwd())) {
-                pwd = options.getTsaCertFilePwd().toCharArray();
-            }
-            LOGGER.info(Constants.RES.get("ssl.keymanager.init", options.getTsaCertFile()));
+        if (usesTsaClientCertificate(options)) {
+            final String certFile = options.getTsaCertFile();
+            final String certPwd = options.getTsaCertFilePwd();
+            LOGGER.info(Constants.RES.get("ssl.keymanager.init", certFile));
             final String ksType = StringUtils.defaultIfBlank(options.getTsaCertFileType(), "PKCS12");
-            KeyStore keyStore = KeyStoreUtils.loadKeyStore(ksType, options.getTsaCertFile(), pwd);
+            // A null password lets the keystore load without an integrity check, as before.
+            KeyStore keyStore = KeyStoreUtils.loadKeyStore(ksType, certFile,
+                    StringUtils.isNotEmpty(certPwd) ? certPwd.toCharArray() : null);
+            if (keyStore == null) {
+                throw new KeyStoreException(Constants.RES.get("ssl.keymanager.loadFailed", certFile));
+            }
+            // KeyManagerFactory needs a non-null password: PKCS12 fails with a NullPointerException on null.
+            final char[] keyPwd = certPwd != null ? certPwd.toCharArray() : new char[0];
             KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-            keyManagerFactory.init(keyStore, pwd);
+            try {
+                keyManagerFactory.init(keyStore, keyPwd);
+            } catch (UnrecoverableKeyException e) {
+                final UnrecoverableKeyException wrapped = new UnrecoverableKeyException(
+                        Constants.RES.get("ssl.keymanager.keyFailed", certFile));
+                wrapped.initCause(e);
+                throw wrapped;
+            }
             km = keyManagerFactory.getKeyManagers();
         }
         SSLContext sslContext = SSLContext.getInstance("TLS");
         sslContext.init(km, TRUST_MANAGERS, null);
 
         HttpsURLConnection.setDefaultSSLSocketFactory(sslContext.getSocketFactory());
+    }
+
+    /**
+     * Returns true when signing with the given options contacts a TSA that requires a client certificate. Mirrors the
+     * condition the signing engines use to decide whether to request a timestamp.
+     */
+    static boolean usesTsaClientCertificate(BasicSignerOptions options) {
+        return options != null && options.isTimestampX() && StringUtils.isNotEmpty(options.getTsaUrl())
+                && options.getTsaServerAuthn() == ServerAuthentication.CERTIFICATE
+                && StringUtils.isNotBlank(options.getTsaCertFile());
     }
 }
