@@ -621,7 +621,7 @@ See <<TSA -- timestamps>> and <<Certificate revocation checking>> for details.
 | TSA password (for `PASSWORD` authentication). Use `-` to read from stdin (requires `--enable-stdin-passwords`).
 
 | `-tscf, --tsa-cert-file <file>`
-| Path to keystore file with private key for TSA `CERTIFICATE` authentication.
+| Path to keystore file with private key for TSA `CERTIFICATE` authentication. The DSS engine needs a keystore file (not a PKCS#11 token or a system store such as `Windows-MY`), and the key must use the same password as the keystore.
 
 | `-tscp, --tsa-cert-password <password>`
 | Password for the TSA certificate keystore. Use `-` to read from stdin (requires `--enable-stdin-passwords`).
@@ -1016,7 +1016,7 @@ Things worth knowing:
 
 _JavaFX panel: Timestamp & Validation_
 
-To add a timestamp to the signature you will need a timestamping authority (TSA). Fill the server address into the _TSA URL_ field and if the server requires authentication, choose the authentication type and fill either the _TSA User_ and _TSA Password_ fields or the path to the certificate's private key (it has to be a PKCS#12 keystore) and the password. You can also set _TSA Policy OID_, which will be sent to the TSA server in the request, but typically the server uses the right policy by itself.
+To add a timestamp to the signature you will need a timestamping authority (TSA). Fill the server address into the _TSA URL_ field and if the server requires authentication, choose the authentication type and fill either the _TSA User_ and _TSA Password_ fields or the path to the certificate's private key (it has to be a PKCS#12 keystore) and the password. The TSA's own HTTPS certificate is checked against Java's trusted root certificates (see <<SSL/TLS certificate errors>>). You can also set _TSA Policy OID_, which will be sent to the TSA server in the request, but typically the server uses the right policy by itself.
 
 === Adding a document timestamp
 
@@ -1156,7 +1156,7 @@ jsignpdf -kst PKCS11 -kspr opensc -ksp 123456 -lk # list keys on the token
 jsignpdf -kst PKCS11 -kspr opensc -ksp 123456 document.pdf
 ----
 
-With a single profile, `-kspr` can be omitted. A TSA client certificate kept on a token (`-tsct PKCS11`) has no profile option: it works only while exactly one profile provides the type. With several, signing fails with the same error, and the JavaFX TSA panel does not offer the PKCS#11 type. With several, JSignPdf stops with an error naming them instead of picking one. The selected profile is also stored with the other settings and in presets; a preset naming a profile that does not exist on this computer is reported as an error on the command line and leaves the keystore entry unselected in the GUI.
+With a single profile, `-kspr` can be omitted. With several, JSignPdf stops with an error naming them instead of picking one. A TSA client certificate kept on a token (`-tsct PKCS11`) works only with the OpenPDF engine and has no profile option: it works only while exactly one profile provides the type. With several, signing fails with the same error, and the JavaFX TSA panel does not offer the PKCS#11 type. The selected profile is also stored with the other settings and in presets; a preset naming a profile that does not exist on this computer is reported as an error on the command line and leaves the keystore entry unselected in the GUI.
 
 === Catalog
 

@@ -182,6 +182,9 @@ public final class EngineMismatchValidator {
                 if (o.getTsaServerAuthn() == ServerAuthentication.PASSWORD && !caps.contains(Capability.TSA_BASIC_AUTH)) {
                     out.add(new Mismatch("--tsa-authentication", Capability.TSA_BASIC_AUTH));
                 }
+                if (o.getTsaServerAuthn() == ServerAuthentication.CERTIFICATE && !caps.contains(Capability.TSA_CLIENT_CERT)) {
+                    out.add(new Mismatch("--tsa-authentication", Capability.TSA_CLIENT_CERT));
+                }
             }
         }
 
@@ -236,6 +239,9 @@ public final class EngineMismatchValidator {
             }
             if (o.getTsaServerAuthn() == ServerAuthentication.PASSWORD && !caps.contains(Capability.TSA_BASIC_AUTH)) {
                 out.add(new Mismatch("--tsa-authentication", Capability.TSA_BASIC_AUTH));
+            }
+            if (o.getTsaServerAuthn() == ServerAuthentication.CERTIFICATE && !caps.contains(Capability.TSA_CLIENT_CERT)) {
+                out.add(new Mismatch("--tsa-authentication", Capability.TSA_CLIENT_CERT));
             }
         }
         if (o.isAdvanced() && o.getProxyType() != java.net.Proxy.Type.DIRECT && !caps.contains(Capability.PROXY_SUPPORT)) {
