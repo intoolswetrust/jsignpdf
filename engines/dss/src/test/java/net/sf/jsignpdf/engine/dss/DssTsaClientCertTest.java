@@ -71,6 +71,7 @@ public class DssTsaClientCertTest {
     private static EmbeddedTsaServer tsaServer;
     private static File clientP12;
     private static final Map<String, String> savedProps = new HashMap<>();
+    private static boolean addedBcProvider;
 
     @Rule
     public TemporaryFolder tmp = new TemporaryFolder();
@@ -80,7 +81,7 @@ public class DssTsaClientCertTest {
 
     @BeforeClass
     public static void startTsa() throws Exception {
-        Security.addProvider(new BouncyCastleProvider());
+        addedBcProvider = Security.addProvider(new BouncyCastleProvider()) != -1;
 
         KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
         kpg.initialize(2048);
@@ -122,6 +123,9 @@ public class DssTsaClientCertTest {
     public static void stopTsa() {
         if (tsaServer != null) {
             tsaServer.stop();
+        }
+        if (addedBcProvider) {
+            Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME);
         }
         for (String p : TRUSTSTORE_PROPS) {
             String v = savedProps.get(p);
@@ -200,7 +204,32 @@ public class DssTsaClientCertTest {
         BasicSignerOptions o = new BasicSignerOptions();
         useTsa(o, ServerAuthentication.CERTIFICATE);
         o.setTsaCertFileType("PKCS11");
-        assertConfigureFails(o, RES.get("console.dss.tsaCertPkcs11", "PKCS11"), false);
+        assertConfigureFails(o, RES.get("console.dss.tsaCertNotFile", "PKCS11"), false);
+    }
+
+    @Test
+    public void systemKeyStoreTypesAreRejected() {
+        for (String type : new String[] { "Windows-MY", "KeychainStore", "CloudFoxy" }) {
+            BasicSignerOptions o = new BasicSignerOptions();
+            useTsa(o, ServerAuthentication.CERTIFICATE);
+            o.setTsaCertFileType(type);
+            assertConfigureFails(o, RES.get("console.dss.tsaCertNotFile", type), false);
+        }
+    }
+
+    @Test
+    public void keystoreWithoutPrivateKeyIsReported() throws Exception {
+        KeyStore certOnly = KeyStore.getInstance("PKCS12");
+        certOnly.load(null, null);
+        certOnly.setCertificateEntry("cert", tsaServer.getServerCertificate());
+        File certOnlyFile = tmp.newFile("cert-only.p12");
+        try (OutputStream os = new FileOutputStream(certOnlyFile)) {
+            certOnly.store(os, CLIENT_PASSWORD.toCharArray());
+        }
+        BasicSignerOptions o = new BasicSignerOptions();
+        useTsa(o, ServerAuthentication.CERTIFICATE);
+        o.setTsaCertFile(certOnlyFile.getAbsolutePath());
+        assertConfigureFails(o, RES.get("console.dss.tsaCertNoKey", certOnlyFile.getAbsolutePath()), false);
     }
 
     private static void assertConfigureFails(BasicSignerOptions o, String expectedMessage, boolean withCause) {

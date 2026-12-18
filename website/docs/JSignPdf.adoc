@@ -621,7 +621,7 @@ See <<TSA -- timestamps>> and <<Certificate revocation checking>> for details.
 | TSA password (for `PASSWORD` authentication). Use `-` to read from stdin (requires `--enable-stdin-passwords`).
 
 | `-tscf, --tsa-cert-file <file>`
-| Path to keystore file with private key for TSA `CERTIFICATE` authentication. Supported by both signing engines. The DSS engine needs a keystore file (not a PKCS#11 token), and the key must use the same password as the keystore.
+| Path to keystore file with private key for TSA `CERTIFICATE` authentication. Supported by both signing engines. The DSS engine needs a keystore file (not a PKCS#11 token or a system store such as `Windows-MY`), and the key must use the same password as the keystore.
 
 | `-tscp, --tsa-cert-password <password>`
 | Password for the TSA certificate keystore. Use `-` to read from stdin (requires `--enable-stdin-passwords`).
@@ -1156,7 +1156,7 @@ jsignpdf -kst PKCS11 -kspr opensc -ksp 123456 -lk # list keys on the token
 jsignpdf -kst PKCS11 -kspr opensc -ksp 123456 document.pdf
 ----
 
-With a single profile, `-kspr` can be omitted. A TSA client certificate kept on a token (`-tsct PKCS11`) works only with the OpenPDF engine and has no profile option: it works only while exactly one profile provides the type. With several, signing fails with the same error, and the JavaFX TSA panel does not offer the PKCS#11 type. With several, JSignPdf stops with an error naming them instead of picking one. The selected profile is also stored with the other settings and in presets; a preset naming a profile that does not exist on this computer is reported as an error on the command line and leaves the keystore entry unselected in the GUI.
+With a single profile, `-kspr` can be omitted. With several, JSignPdf stops with an error naming them instead of picking one. A TSA client certificate kept on a token (`-tsct PKCS11`) works only with the OpenPDF engine and has no profile option: it works only while exactly one profile provides the type. With several, signing fails with the same error, and the JavaFX TSA panel does not offer the PKCS#11 type. The selected profile is also stored with the other settings and in presets; a preset naming a profile that does not exist on this computer is reported as an error on the command line and leaves the keystore entry unselected in the GUI.
 
 === Catalog
 

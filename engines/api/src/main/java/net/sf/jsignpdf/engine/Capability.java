@@ -50,7 +50,7 @@ public enum Capability {
     TSA,
     TSA_POLICY_OID,
     TSA_BASIC_AUTH,
-    TSA_CLIENT_CERT, // TLS client-certificate authentication to the TSA (--tsa-authentication CERTIFICATE)
+    TSA_CLIENT_CERT,
     OCSP_EMBED,
     CRL_EMBED,
     DSS_DICTIONARY, // PAdES-LT/LTA prerequisite
