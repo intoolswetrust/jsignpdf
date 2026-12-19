@@ -9,6 +9,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.security.KeyStore;
+import java.security.KeyStoreException;
+import java.security.ProviderException;
 import java.security.SignatureException;
 
 import net.sf.jsignpdf.BasicSignerOptions;
@@ -89,12 +91,18 @@ public class KeyStoreUtilsTest {
 
     @Test
     public void signingFailureHint_recognizesAMissingWindowsKeyset() {
-        String hint = Constants.RES.get("console.mscapi.keysetMissing");
+        String hint = Constants.RES.get("error.windowsKeysetMissing");
         assertEquals(hint, KeyStoreUtils.signingFailureHint(
                 new RuntimeException(new SignatureException("error 2148073494, Keyset does not exist"))));
         assertEquals(hint, KeyStoreUtils.signingFailureHint(new SignatureException("error 2148073494, Sada klíčů neexistuje")));
         assertNull(KeyStoreUtils.signingFailureHint(new SignatureException("error 2148073493, Bad key")));
         assertNull(KeyStoreUtils.signingFailureHint(new RuntimeException()));
+    }
+
+    @Test
+    public void describeLoadError_suggestsPkcs11ForAMissingWindowsKeyset() {
+        assertEquals(Constants.RES.get("error.windowsKeysetMissing"), KeyStoreUtils.describeLoadError(
+                new KeyStoreException(new ProviderException("error 2148073494, Keyset does not exist"))));
     }
 
     private static BasicSignerOptions options(String type, String file, char[] password) {

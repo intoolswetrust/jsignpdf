@@ -329,6 +329,10 @@ public class KeyStoreUtils {
     }
 
     static String describeLoadError(Throwable e) {
+        final String hint = signingFailureHint(e);
+        if (hint != null) {
+            return hint;
+        }
         String first = null;
         for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
             if (t instanceof UnrecoverableKeyException) {
@@ -348,7 +352,7 @@ public class KeyStoreUtils {
         for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
             final String msg = t.getMessage();
             if (msg != null && (msg.contains(NTE_BAD_KEYSET) || msg.contains("Keyset does not exist"))) {
-                return RES.get("console.mscapi.keysetMissing");
+                return RES.get("error.windowsKeysetMissing");
             }
         }
         return null;

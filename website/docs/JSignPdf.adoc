@@ -1172,6 +1172,7 @@ Hardware tokens are not supported in the Flatpak build. Host driver libraries ca
 * _does not match the architecture of this Java runtime_ -- a 32-bit driver with a 64-bit Java, or an x86_64 driver on aarch64 (and the reverse).
 * _Several PKCS#11 profiles are configured_ -- add `-kspr <id>`.
 * _incorrect PIN_, _no token present in the reader_ -- reported by _Load Keys_ and when signing.
+* _Keyset does not exist_ with `WINDOWS-MY` -- the Windows driver of the token does not offer the key for signing; use a PKCS#11 profile for the token instead (see <<Keystore cannot be opened>>).
 * To see what the driver does, run JSignPdf with `JAVA_OPTS="-Djava.security.debug=sunpkcs11,pkcs11keystore"`.
 
 == Signing engines
@@ -1493,6 +1494,12 @@ When running from a native installer (MSI / DEB / RPM / DMG / Flatpak) or the pe
 When JSignPdf connects to a server through HTTPS (e.g. to a TSA server for timestamping), it may fail with a `SSLHandshakeException`. This happens because Java ships with a keystore of trusted root certificates (`cacerts`), and if the server's certificate is not signed by one of these trusted authorities, the connection is refused.
 
 If you trust the server, you can add its certificate to the Java `cacerts` keystore using the bundled InstallCert tool (see <<InstallCert Tool>>).
+
+=== Keystore cannot be opened
+
+When _Load keys_, `-lk` or signing cannot open the keystore, JSignPdf reports the keystore type and the cause, for example `Loading the PKCS12 keystore failed: incorrect keystore password`. Other causes are a missing keystore file and a keystore type that the Java runtime does not know (list the known types with `-lkt`).
+
+On Windows, `Keyset does not exist` with the `WINDOWS-MY` keystore means Windows lists the certificate but cannot use its private key. This usually happens with a hardware token whose Windows driver (CSP) does not offer the key for signing. Sign through the token's PKCS#11 library instead: create a profile for it (see <<Using hardware tokens for signing>>) and select its `PKCS11` keystore entry, or use `-kst PKCS11 -kspr <id>` on the command line.
 
 === Certificate not found in keystore
 
