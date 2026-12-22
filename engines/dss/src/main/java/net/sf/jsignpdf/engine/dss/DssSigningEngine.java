@@ -47,6 +47,7 @@ import net.sf.jsignpdf.PrivateKeyInfo;
 import net.sf.jsignpdf.engine.Capability;
 import net.sf.jsignpdf.engine.EngineConfig;
 import net.sf.jsignpdf.engine.SigningEngine;
+import net.sf.jsignpdf.pkcs11.Pkcs11Exception;
 import net.sf.jsignpdf.pkcs11.Pkcs11Profiles;
 import net.sf.jsignpdf.types.BufferingMode;
 import net.sf.jsignpdf.types.CertificationLevel;
@@ -58,6 +59,7 @@ import net.sf.jsignpdf.types.ServerAuthentication;
 import net.sf.jsignpdf.utils.AppConfig;
 import net.sf.jsignpdf.utils.FontUtils;
 import net.sf.jsignpdf.utils.FontUtils.L2Font;
+import net.sf.jsignpdf.utils.KeyStoreLoadException;
 import net.sf.jsignpdf.utils.KeyStoreUtils;
 import net.sf.jsignpdf.utils.SignaturePositionUtils;
 import net.sf.jsignpdf.utils.TextTimestampSubstitutor;
@@ -475,9 +477,15 @@ public class DssSigningEngine implements SigningEngine {
             if (e.getCause() != null) {
                 LOGGER.log(Level.FINE, "TSA client certificate failure", e.getCause());
             }
+        } catch (KeyStoreLoadException | Pkcs11Exception e) {
+            LOGGER.severe(e.getMessage());
+            LOGGER.log(Level.FINE, "Keystore loading failed", e);
         } catch (Exception e) {
-            final String httpHint = remoteHttpErrorHint(e);
-            LOGGER.log(Level.SEVERE, httpHint != null ? httpHint : RES.get("console.exception"), e);
+            String hint = remoteHttpErrorHint(e);
+            if (hint == null) {
+                hint = KeyStoreUtils.signingFailureHint(e);
+            }
+            LOGGER.log(Level.SEVERE, hint != null ? hint : RES.get("console.exception"), e);
         } catch (OutOfMemoryError e) {
             LOGGER.log(Level.SEVERE, RES.get("console.memoryError"), e);
         } finally {

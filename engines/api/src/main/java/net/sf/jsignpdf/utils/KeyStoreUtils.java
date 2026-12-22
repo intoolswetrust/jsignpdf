@@ -56,6 +56,8 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
  */
 public class KeyStoreUtils {
 
+    private static final String NTE_BAD_KEYSET = "2148073494";
+
     static {
         Security.addProvider(new BouncyCastleProvider());
     }
@@ -273,11 +275,25 @@ public class KeyStoreUtils {
      * selected profile, which is registered on first use.
      *
      * @throws Pkcs11Exception when the PKCS#11 profile cannot be resolved, registered or opened
+     * @throws KeyStoreLoadException when any other keystore cannot be opened
      */
     public static KeyStore loadKeyStore(final BasicSignerOptions options) {
         final Provider provider = PKCS11Utils.getProvider(options);
         if (provider == null) {
-            return loadKeyStore(options.getKsType(), options.getKsFile(), options.getKsPasswd());
+            final String ksType = options.getKsType();
+            final String ksFile = options.getKsFile();
+            if (StringUtils.isEmpty(ksType) && StringUtils.isEmpty(ksFile)) {
+                return loadCacertsKeyStore(null);
+            }
+            try {
+                return openKeyStore(ksType, ksFile, options.getKsPasswd());
+            } catch (Pkcs11Exception e) {
+                throw e;
+            } catch (Exception e) {
+                LOGGER.log(Level.FINE, "Loading the keystore failed", e);
+                throw new KeyStoreLoadException(RES.get("error.keystoreLoadFailed",
+                        StringUtils.defaultIfEmpty(ksType, KeyStore.getDefaultType()), describeLoadError(e)), e);
+            }
         }
         try {
             final KeyStore tmpKs = KeyStore.getInstance(options.getKsType().trim().toUpperCase(Locale.ROOT), provider);
@@ -310,6 +326,36 @@ public class KeyStoreUtils {
             }
         }
         return root != null ? root : e.getClass().getName();
+    }
+
+    static String describeLoadError(Throwable e) {
+        final String hint = signingFailureHint(e);
+        if (hint != null) {
+            return hint;
+        }
+        String first = null;
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof UnrecoverableKeyException) {
+                return RES.get("error.keystorePasswordIncorrect");
+            }
+            if (first == null && StringUtils.isNotBlank(t.getMessage())) {
+                first = t.getMessage();
+            }
+        }
+        return first != null ? first : e.getClass().getName();
+    }
+
+    /**
+     * Returns a user-facing explanation of a signing failure that has a known cause and remedy, or {@code null}.
+     */
+    public static String signingFailureHint(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            final String msg = t.getMessage();
+            if (msg != null && (msg.contains(NTE_BAD_KEYSET) || msg.contains("Keyset does not exist"))) {
+                return RES.get("error.windowsKeysetMissing");
+            }
+        }
+        return null;
     }
 
     /**

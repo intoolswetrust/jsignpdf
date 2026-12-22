@@ -30,6 +30,7 @@ import net.sf.jsignpdf.ssl.SSLInitializer;
 import net.sf.jsignpdf.types.SignatureFieldInfo;
 import net.sf.jsignpdf.utils.AppConfig;
 import net.sf.jsignpdf.utils.GuiUtils;
+import net.sf.jsignpdf.utils.KeyStoreLoadException;
 import net.sf.jsignpdf.utils.KeyStoreUtils;
 import net.sf.jsignpdf.pkcs11.Pkcs11Exception;
 import net.sf.jsignpdf.pkcs11.Pkcs11Profile;
@@ -214,7 +215,7 @@ public class Signer {
                 final String[] tmpKeyAliases;
                 try {
                     tmpKeyAliases = KeyStoreUtils.getKeyAliases(tmpOpts);
-                } catch (Pkcs11Exception e) {
+                } catch (Pkcs11Exception | KeyStoreLoadException e) {
                     System.err.println(e.getMessage());
                     exit(EXIT_CODE_COMMON_ERROR);
                     return;
