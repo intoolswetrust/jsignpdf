@@ -127,13 +127,14 @@ find "\$M2_DIR" -type f \( -name "*.jar" -o -name "*.pom" -o -name "*.aar" \) | 
   # Only include artifacts that came from Maven Central.
   # _remote.repositories records the source repo per file:
   #   "filename>central="           → downloaded from Maven Central  ✓ keep
+  #   "filename>central-<hash>="    → the same, written by Maven 3.10+  ✓ keep
   #   "filename>="                  → locally installed by mvn install  ✗ skip
   #   "filename>s01-...="           → downloaded from the snapshot repo  ✗ skip
   # Using a whitelist avoids both locally-built modules and project snapshot
   # artifacts (sources JARs etc.) that Maven fetches from the snapshot repo
   # but whose Maven Central URL would 404 in flatpak-builder.
   if [[ ! -f "\$dir/_remote.repositories" ]] || \
-     ! grep -qE "^\${filename}>central=" "\$dir/_remote.repositories"; then
+     ! grep -qE "^\${filename}>central(-[0-9a-f]+)?=" "\$dir/_remote.repositories"; then
     continue
   fi
 
@@ -152,6 +153,11 @@ find "\$M2_DIR" -type f \( -name "*.jar" -o -name "*.pom" -o -name "*.aar" \) | 
   # Write compact JSON entry on single line for easier comma handling
   echo "{\"type\":\"file\",\"url\":\"\$url\",\"sha256\":\"\$sha256\",\"dest\":\"\$dest_dir\",\"dest-filename\":\"\$filename\"}"
 done > "\$TEMP_JSON"
+
+if [ ! -s "\$TEMP_JSON" ]; then
+  echo "Error: no Maven Central artifacts found, keeping the existing maven-dependencies.json" >&2
+  exit 1
+fi
 
 # Assemble final JSON with proper formatting and comma separators
 echo "[" > "\$OUT_JSON"
