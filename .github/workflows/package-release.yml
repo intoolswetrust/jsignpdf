@@ -80,7 +80,7 @@ jobs:
     # download is wrapped in a bounded retry loop. The PDF guide is extracted
     # from inside the full ZIP (docs/JSignPdf.pdf) for the jpackage builds.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       VERSION: ${{ inputs.release-version }}
     steps:
@@ -100,7 +100,7 @@ jobs:
         GAV_PREFIX="com.github.kwart.jsign:jsignpdf-distribution:${VERSION}:zip"
         DEP_PLUGIN="org.apache.maven.plugins:maven-dependency-plugin:3.10.0"
         attempt=0
-        max_attempts=40
+        max_attempts=90
         # -U is required: without it Maven negative-caches the first miss and the
         # retry loop never re-contacts Central, so it always fails.
         until mvn -B -U "${DEP_PLUGIN}:copy" \
@@ -183,7 +183,7 @@ jobs:
             label: linux-aarch64
             script: ./distribution/linux/build-linux-installers.sh
             signpath: false
-          - os: macos-14
+          - os: macos-15
             label: macos-aarch64
             script: ./distribution/macos/build-macos-installers.sh
             signpath: false
@@ -223,7 +223,8 @@ jobs:
       run: |
         set -euo pipefail
         mkdir -p distribution/target/from-central
-        unzip -q "central-zips/jsignpdf-${VERSION}-full.zip" -d distribution/target/from-central
+        # The Windows runner has no unzip; jar comes with the JDK on every platform.
+        (cd distribution/target/from-central && jar xf "../../../central-zips/jsignpdf-${VERSION}-full.zip")
         ls -R "distribution/target/from-central/jsignpdf-${VERSION}/lib" | head
 
     - name: Download PDF guide

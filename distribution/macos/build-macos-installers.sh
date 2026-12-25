@@ -7,7 +7,7 @@
 #   jsignpdf-<version>-macos-<arch>.zip  - portable zip of the jpackage app-image
 #
 # <arch> is auto-detected: x86_64 -> x64, arm64/aarch64 -> aarch64. The
-# release pipeline only invokes this on the macos-14 (Apple Silicon) runner;
+# release pipeline only invokes this on the macos-15 (Apple Silicon) runner;
 # Intel macOS is no longer built (see design-doc/3.1-separate-release-steps.md).
 # The arch auto-detection is kept for local Intel-mac developer builds.
 #
