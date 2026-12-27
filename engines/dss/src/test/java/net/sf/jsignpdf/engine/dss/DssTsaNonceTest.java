@@ -1,5 +1,6 @@
 package net.sf.jsignpdf.engine.dss;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -9,6 +10,8 @@ import java.io.File;
 import java.security.Security;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import net.sf.jsignpdf.BasicSignerOptions;
 import net.sf.jsignpdf.engine.EngineConfig;
@@ -33,6 +36,11 @@ import org.junit.rules.TemporaryFolder;
  * the echoed value must be checked. DSS omits the nonce unless a {@code NonceSource} is configured, so
  * without {@link DssSigningEngine#KEY_TSA_NONCE} handling a replayed timestamp response would be accepted.
  * The openpdf engine sends a nonce unconditionally and is not covered here.
+ *
+ * <p>
+ * It also guards against the TSA data loader leaving a non-daemon thread behind, which kept the JavaFX GUI's JVM
+ * running after its window was closed.
+ * </p>
  */
 public class DssTsaNonceTest {
 
@@ -105,6 +113,22 @@ public class DssTsaNonceTest {
     public void mismatchedNonceEchoIsRejected() throws Exception {
         tsaServer.echoWrongNonce(true);
         assertFalse("a timestamp response echoing a different nonce must be rejected", sign(new HashMap<>()));
+    }
+
+    @Test
+    public void timestampingLeavesNoNonDaemonThread() throws Exception {
+        final Set<Thread> before = liveNonDaemonThreads();
+        assertTrue("signing should succeed", sign(new HashMap<>()));
+        final Set<Thread> leaked = liveNonDaemonThreads();
+        leaked.removeAll(before);
+        assertEquals("DSS HTTP calls must not leave non-daemon threads that keep the JVM alive", Set.of(),
+                leaked.stream().map(Thread::getName).collect(Collectors.toSet()));
+    }
+
+    private static Set<Thread> liveNonDaemonThreads() {
+        return Thread.getAllStackTraces().keySet().stream()
+                .filter(t -> t.isAlive() && !t.isDaemon())
+                .collect(Collectors.toSet());
     }
 
     private boolean sign(Map<String, String> engineCfg) {

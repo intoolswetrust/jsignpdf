@@ -782,7 +782,7 @@ public class DssSigningEngine implements SigningEngine {
     private OnlineTSPSource buildTspSource(BasicSignerOptions options, ProxyConfig proxyConfig,
             EngineConfig engineConfig) throws TsaClientCertificateException {
         final String tsaUrl = options.getTsaUrl();
-        final TimestampDataLoader tsDataLoader = new TimestampDataLoader();
+        final TimestampDataLoader tsDataLoader = DataLoaderTimeouts.configure(new TimestampDataLoader());
         tsDataLoader.setProxyConfig(proxyConfig);
         if (options.getTsaServerAuthn() == ServerAuthentication.PASSWORD) {
             final URI tsaUri = URI.create(tsaUrl);
