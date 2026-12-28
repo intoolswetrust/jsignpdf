@@ -163,9 +163,9 @@ final class DssTrustConfigurer {
             verifier.setTrustedCertSources(trustedSources);
         }
         if (isOnlineEnabled()) {
-            OCSPDataLoader ocspDataLoader = new OCSPDataLoader();
+            OCSPDataLoader ocspDataLoader = DataLoaderTimeouts.configure(new OCSPDataLoader());
             ocspDataLoader.setProxyConfig(proxyConfig);
-            CommonsDataLoader dataLoader = new CommonsDataLoader();
+            CommonsDataLoader dataLoader = DataLoaderTimeouts.configure(new CommonsDataLoader());
             dataLoader.setProxyConfig(proxyConfig);
             // The loaders and sources are wrapped for FINE-level tracing of every AIA / CRL / OCSP call
             // (issue #452); the wrappers are pass-through and are skipped entirely when FINE is off.
@@ -225,7 +225,8 @@ final class DssTrustConfigurer {
         LOTLSource[] lotlSources = getLotlSources();
         if (lotlSources.length > 0) {
             TLValidationJob tlValidationJob = new TLValidationJob();
-            FileCacheDataLoader onlineDataLoader = new FileCacheDataLoader(new CommonsDataLoader());
+            FileCacheDataLoader onlineDataLoader = new FileCacheDataLoader(
+                    DataLoaderTimeouts.configure(new CommonsDataLoader()));
             onlineDataLoader.setFileCacheDirectory(tlCacheDirectory());
             onlineDataLoader.setCacheExpirationTime(TL_CACHE_EXPIRATION_MS);
             tlValidationJob.setOnlineDataLoader(onlineDataLoader);
