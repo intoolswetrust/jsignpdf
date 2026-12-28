@@ -12,7 +12,7 @@
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
 
         <maven.checkstyle.plugin.version>3.6.0</maven.checkstyle.plugin.version>
         <maven.clean.plugin.version>3.5.0</maven.clean.plugin.version>
@@ -32,14 +32,14 @@
         <commons-io.version>2.22.0</commons-io.version>
         <commons-cli.version>1.11.0</commons-cli.version>
         <commons-lang3.version>3.22.0</commons-lang3.version>
-        <openpdf.version>3.0.7</openpdf.version>
+        <openpdf.version>4.0.1</openpdf.version>
         <dss.version>6.5.2</dss.version>
         <junit.version>4.13.2</junit.version>
-        <openjfx.version>21.0.13.1</openjfx.version>
+        <openjfx.version>25.0.5</openjfx.version>
         <dbus-java.version>5.2.2</dbus-java.version>
 
         <!-- Keep in sync with distribution/jpackage/common-jvm-options.txt and the Flatpak launcher. -->
-        <jsignpdf.jvm.access>--add-exports=jdk.crypto.cryptoki/sun.security.pkcs11.wrapper=ALL-UNNAMED</jsignpdf.jvm.access>
+        <jsignpdf.jvm.access>--add-exports=jdk.crypto.cryptoki/sun.security.pkcs11.wrapper=ALL-UNNAMED --enable-native-access=ALL-UNNAMED</jsignpdf.jvm.access>
     </properties>
 
     <modules>
@@ -367,7 +367,7 @@
                                 <configuration>
                                     <rules>
                                         <requireJavaVersion>
-                                            <version>[21,22)</version>
+                                            <version>[25,26)</version>
                                         </requireJavaVersion>
                                     </rules>
                                 </configuration>

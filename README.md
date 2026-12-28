@@ -28,7 +28,7 @@ Project home page: [jsignpdf.eu](https://jsignpdf.eu/)
 
 ## Install
 
-Native installers bundle their own Java 21 runtime. Cross-platform ZIPs need a **Java 21 (or newer) JRE** on `PATH` or pointed at by `JAVA_HOME`.
+Native installers bundle their own Java 25 runtime. Cross-platform ZIPs need a **Java 25 (or newer) JRE** on `PATH` or pointed at by `JAVA_HOME`.
 
 All artifacts are published on [GitHub Releases](https://github.com/intoolswetrust/jsignpdf/releases) and mirrored on [SourceForge](https://sourceforge.net/projects/jsignpdf/files/latest/download).
 
@@ -40,7 +40,7 @@ All artifacts are published on [GitHub Releases](https://github.com/intoolswetru
 | **Linux aarch64 (ARM servers / SBCs)** | `jsignpdf-<version>-linux-aarch64.{deb,rpm}` | `jsignpdf-<version>-linux-aarch64.zip` |
 | **Linux (any distro)** | `jsignpdf-<version>-linux-<arch>.flatpak` (Flathub submission tracked in [#307](https://github.com/intoolswetrust/jsignpdf/issues/307)) | — |
 | **macOS Apple Silicon** | `jsignpdf-<version>-macos-aarch64.dmg` (unsigned in 3.1) | `jsignpdf-<version>-macos-aarch64.zip` |
-| **Any OS with Java 21** | `jsignpdf-<version>-full.zip` (JFX bundled for every supported OS/arch) | `jsignpdf-<version>-minimal.zip` (no JFX, Swing fallback only — for CLI users and packagers) |
+| **Any OS with Java 25** | `jsignpdf-<version>-full.zip` (JFX bundled for every supported OS/arch) | `jsignpdf-<version>-minimal.zip` (no JFX, Swing fallback only — for CLI users and packagers) |
 
 `jsignpdf-<version>-SHA256SUMS.txt` covers every artifact above.
 
@@ -52,7 +52,7 @@ brew trust --tap intoolswetrust/tap
 brew install jsignpdf
 ```
 
-The formula installs the cross-platform distribution against Homebrew's `openjdk@21`.
+The formula installs the cross-platform distribution against Homebrew's `openjdk@25`.
 
 Maven-Central-published artifacts (for embedding the signing engine in your own project) live under `com.github.kwart.jsign`.
 
@@ -75,7 +75,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or a pull request
 
 ## Build from source
 
-Requires **Java 21** and Apache Maven.
+Requires **Java 25** and Apache Maven.
 
 ```bash
 mvn clean install

@@ -8,7 +8,7 @@
         Tiny Java-8 launcher that picks the right JavaFX platform jars at
         runtime and reflectively invokes the real JSignPdf main. Lives in its
         own module so it can stay at bytecode level 52 while the rest of the
-        project targets Java 21.
+        project targets Java 25.
     </description>
 
     <parent>

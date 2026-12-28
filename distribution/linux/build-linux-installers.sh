@@ -10,7 +10,7 @@
 # <arch> is auto-detected: x86_64/amd64 -> x64, aarch64/arm64 -> aarch64.
 #
 # Prerequisites on the build machine:
-#   * Azul Zulu+FX 21 (or another JDK 21 bundle that ships the JavaFX modules)
+#   * Azul Zulu+FX 25 (or another JDK 25 bundle that ships the JavaFX modules)
 #     on PATH and pointed at by JAVA_HOME.
 #   * fakeroot (for DEB) and rpm-build (for RPM) installed.
 #   * The distribution module already packaged

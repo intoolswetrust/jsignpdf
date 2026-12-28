@@ -29,11 +29,11 @@ jobs:
         sudo apt-get install -y flatpak
         sudo flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 
-    - name: Install Flatpak SDK + openjdk21 extension
+    - name: Install Flatpak SDK + openjdk25 extension
       run: |
         sudo flatpak install -y --noninteractive flathub \
           org.freedesktop.Sdk//25.08 \
-          org.freedesktop.Sdk.Extension.openjdk21//25.08
+          org.freedesktop.Sdk.Extension.openjdk25//25.08
 
     - name: Regenerate maven-dependencies.json
       run: ./distribution/linux/flatpak/generate-dependencies.sh

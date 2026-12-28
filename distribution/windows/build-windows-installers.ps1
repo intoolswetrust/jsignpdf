@@ -7,7 +7,7 @@ Produces two artifacts in distribution/target/upload/:
   jsignpdf-<version>-windows-x64.zip  - portable zip of the jpackage app-image
 
 Prerequisites on the build machine:
-  * Azul Zulu+FX 21 (or another JDK 21 bundle that ships the JavaFX modules)
+  * Azul Zulu+FX 25 (or another JDK 25 bundle that ships the JavaFX modules)
     on PATH and pointed at by JAVA_HOME. The script passes
     --add-modules javafx.controls,javafx.fxml,javafx.swing both to jlink and to
     the bundled launchers, so the JavaFX modules MUST be discoverable on the

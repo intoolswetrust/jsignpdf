@@ -56,7 +56,7 @@ JSignPdf releases are available on the GitHub releases page:
 
 {url-repo}/releases
 
-Each release provides per-platform installers (each bundles its own Java 21 runtime) plus two cross-platform ZIPs for users who already have Java.
+Each release provides per-platform installers (each bundles its own Java 25 runtime) plus two cross-platform ZIPs for users who already have Java.
 
 .Native installers (bundled Java runtime)
 [cols="1,3"]
@@ -86,13 +86,13 @@ Each release provides per-platform installers (each bundles its own Java 21 runt
 |Sandboxed Flatpak bundles. Installed with `flatpak install <file>`.
 
 |`jsignpdf-${VERSION}-macos-aarch64.dmg`
-|macOS disk image for Apple Silicon. Currently unsigned -- expect a Gatekeeper warning on first launch. Intel Macs: run the Apple Silicon build under Rosetta 2, or use the cross-platform full ZIP with a locally installed Java 21.
+|macOS disk image for Apple Silicon. Currently unsigned -- expect a Gatekeeper warning on first launch. Intel Macs: run the Apple Silicon build under Rosetta 2, or use the cross-platform full ZIP with a locally installed Java 25.
 
 |`jsignpdf-${VERSION}-macos-aarch64.zip`
 |Portable macOS `.app` bundle for Apple Silicon.
 |===
 
-.Cross-platform ZIPs (bring your own Java 21)
+.Cross-platform ZIPs (bring your own Java 25)
 [cols="1,3"]
 |===
 |Artifact |Description
@@ -101,7 +101,7 @@ Each release provides per-platform installers (each bundles its own Java 21 runt
 |Cross-platform ZIP with all dependencies plus JavaFX natives for Windows x64, Linux x64, macOS x64 and macOS Apple Silicon. The `bin/jsignpdf.sh` / `bin\jsignpdf.cmd` launchers pick the matching JavaFX classifier at startup. Use this when you carry the same JSignPdf install across multiple machines / OSes.
 
 |`jsignpdf-${VERSION}-minimal.zip`
-|Cross-platform ZIP without JavaFX. Suitable for headless / CLI signing, Linux aarch64 (where OpenJFX has no native classifier), or as the basis for downstream packagers (Debian, Homebrew). The GUI falls back to the legacy Swing UI automatically when invoked.
+|Cross-platform ZIP without JavaFX. Suitable for headless / CLI signing, or as the basis for downstream packagers (Debian, Homebrew). The GUI falls back to the legacy Swing UI automatically when invoked.
 |===
 
 .Package managers
@@ -118,7 +118,7 @@ Each release provides per-platform installers (each bundles its own Java 21 runt
 |`flatpak install jsignpdf-${VERSION}-linux-x86_64.flatpak`
 |===
 
-The Homebrew formula installs the cross-platform distribution against Homebrew's `openjdk@21` package and puts `jsignpdf` on the `PATH` for both the GUI and the CLI. The `brew trust` step is required because Homebrew refuses to load formulae from third-party taps until they are trusted.
+The Homebrew formula installs the cross-platform distribution against Homebrew's `openjdk@25` package and puts `jsignpdf` on the `PATH` for both the GUI and the CLI. The `brew trust` step is required because Homebrew refuses to load formulae from third-party taps until they are trusted.
 
 `jsignpdf-${VERSION}-SHA256SUMS.txt` covers every artifact above. Releases are also mirrored on https://sourceforge.net/projects/jsignpdf/files/[SourceForge].
 
@@ -223,8 +223,6 @@ $ JAVA_OPTS=-Djsignpdf.swing=true bin/jsignpdf.sh
 
 If command line arguments for signing are provided, JSignPdf runs in batch mode without opening any GUI (see <<Command line (batch mode)>>).
 
-NOTE: On Linux aarch64 the cross-platform ZIPs always start the Swing GUI -- OpenJFX 21 does not publish a `linux-aarch64` native classifier on Maven Central. The Linux aarch64 DEB / RPM / Flatpak builds are unaffected because their bundled Azul Zulu+FX runtime supplies JavaFX as JDK modules.
-
 == Using the JavaFX UI
 
 The JavaFX interface is the default graphical frontend for JSignPdf. It uses a document-centric workflow: you open a single PDF, configure the signature, and sign it. For signing multiple files in one go, use the <<Command line (batch mode),command line>>.
@@ -318,7 +316,7 @@ The dialog has the following tabs:
 * **Visible Signature** -- font file, font name and encoding for the visible-signature L2 text
 * **Certificates** -- which certificate checks (validity, key usage, critical extensions) are applied when listing aliases
 * **Network** -- relax SSL security for TSA / OCSP / CRL traffic
-* **PDF Render** -- order and selection of preview backends (JPedal, Apache PDFBox, OpenPDF)
+* **PDF Render** -- order and selection of preview backends (JPedal, Apache PDFBox, OpenPDF). The OpenPDF backend cannot render documents that need a password
 * **TSA** -- default hash algorithm for timestamp requests
 * **Hardware tokens (PKCS#11)** -- a table of the PKCS#11 profiles with their label, id, driver library and status. Add, duplicate, change the id of or remove a profile, pick the driver library, detect installed tokens and add entries from the bundled catalog. The provider choice and the raw configuration are under _Advanced_ (see <<Using hardware tokens for signing>>)
 

@@ -26,12 +26,8 @@
 #   ./capture-screenshots-x11.sh --locales all          # plus one main window per bundled translation
 #   ./capture-screenshots-x11.sh --app /opt/jsignpdf/jsignpdf.sh --locales cs,de
 #   ./capture-screenshots-x11.sh --version 3.2.0              # title bar reads that version
-#   ./capture-screenshots-x11.sh --locales all --javafx-version 23.0.2
 #
-# Fonts: OpenJFX 21 puts no CJK font into its fontconfig fallback chain, so the ja / zh-CN / zh-TW windows
-# show empty boxes when the harness runs on the build's JavaFX 21. OpenJFX 23 picks Noto Sans CJK (or
-# whatever fontconfig prefers for the language) - use --javafx-version, or --app against a package that
-# bundles a newer JavaFX runtime.
+# Fonts: with --app against a release that bundles OpenJFX 21, the ja / zh-CN / zh-TW windows show empty boxes.
 #   ./capture-screenshots-x11.sh --check                # only verify the required tools are installed
 #
 # Requires: xdotool, xprop, xwininfo, ImageMagick (import), a window manager, and Xvfb unless --no-xvfb.
