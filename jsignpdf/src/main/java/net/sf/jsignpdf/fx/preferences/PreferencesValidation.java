@@ -20,7 +20,7 @@ public final class PreferencesValidation {
         }
         try {
             return Files.isReadable(Paths.get(path));
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return false;
         }
     }

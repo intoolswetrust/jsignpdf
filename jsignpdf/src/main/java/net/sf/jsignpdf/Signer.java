@@ -71,11 +71,11 @@ public class Signer {
             fxLauncherClass.getMethod("launch", BasicSignerOptions.class).invoke(null, opts);
         } catch (java.lang.reflect.InvocationTargetException e) {
             Throwable cause = e.getCause();
-            if (cause instanceof RuntimeException) {
-                throw (RuntimeException) cause;
+            if (cause instanceof RuntimeException runtimeException) {
+                throw runtimeException;
             }
-            if (cause instanceof Error) {
-                throw (Error) cause;
+            if (cause instanceof Error error) {
+                throw error;
             }
             throw new RuntimeException(cause != null ? cause : e);
         } catch (ReflectiveOperationException e) {
@@ -287,7 +287,7 @@ public class Signer {
             LOGGER.log(Level.WARNING, "JavaFX UI failed to initialize, falling back to Swing UI", t);
             try {
                 fxFallbackNotifier.accept(t);
-            } catch (Throwable ignored) {
+            } catch (Throwable _) {
                 // Don't block the Swing fallback if the warning dialog itself can't be shown (e.g. headless).
             }
             swingLauncher.accept(opts);
@@ -309,7 +309,7 @@ public class Signer {
     private static void showFxFallbackWarning(Throwable cause) {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             // Fall back to default L&F if system L&F can't be set.
         }
         JOptionPane.showMessageDialog(null, buildFxFallbackMessage(cause),
@@ -319,7 +319,7 @@ public class Signer {
     private static void doLaunchSwing(BasicSignerOptions opts) {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception e) {
+        } catch (Exception _) {
             System.err.println("Can't set Look&Feel.");
         }
         SignPdfForm tmpForm = new SignPdfForm(WindowConstants.EXIT_ON_CLOSE, opts);

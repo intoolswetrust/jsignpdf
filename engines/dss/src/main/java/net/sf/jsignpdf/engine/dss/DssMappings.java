@@ -31,18 +31,13 @@ final class DssMappings {
         if (level == null) {
             return SignatureLevel.PAdES_BASELINE_B;
         }
-        switch (level) {
-            case BASELINE_B:
-                return SignatureLevel.PAdES_BASELINE_B;
-            case BASELINE_T:
-                return SignatureLevel.PAdES_BASELINE_T;
-            case BASELINE_LT:
-                return SignatureLevel.PAdES_BASELINE_LT;
-            case BASELINE_LTA:
-                return SignatureLevel.PAdES_BASELINE_LTA;
-            default:
-                return SignatureLevel.PAdES_BASELINE_B;
-        }
+        return switch (level) {
+            case BASELINE_B -> SignatureLevel.PAdES_BASELINE_B;
+            case BASELINE_T -> SignatureLevel.PAdES_BASELINE_T;
+            case BASELINE_LT -> SignatureLevel.PAdES_BASELINE_LT;
+            case BASELINE_LTA -> SignatureLevel.PAdES_BASELINE_LTA;
+            default -> SignatureLevel.PAdES_BASELINE_B;
+        };
     }
 
     /**
@@ -57,16 +52,12 @@ final class DssMappings {
         if (hash == null) {
             return DigestAlgorithm.SHA256;
         }
-        switch (hash) {
-            case SHA256:
-                return DigestAlgorithm.SHA256;
-            case SHA384:
-                return DigestAlgorithm.SHA384;
-            case SHA512:
-                return DigestAlgorithm.SHA512;
-            default:
-                return null; // SHA1 / RIPEMD160 are not PAdES digests
-        }
+        return switch (hash) {
+            case SHA256 -> DigestAlgorithm.SHA256;
+            case SHA384 -> DigestAlgorithm.SHA384;
+            case SHA512 -> DigestAlgorithm.SHA512;
+            default -> null; // SHA1 / RIPEMD160 are not PAdES digests
+        };
     }
 
     /**
@@ -79,15 +70,11 @@ final class DssMappings {
         if (level == null) {
             return null;
         }
-        switch (level) {
-            case CERTIFIED_NO_CHANGES_ALLOWED:
-                return CertificationPermission.NO_CHANGE_PERMITTED;
-            case CERTIFIED_FORM_FILLING:
-                return CertificationPermission.MINIMAL_CHANGES_PERMITTED;
-            case CERTIFIED_FORM_FILLING_AND_ANNOTATIONS:
-                return CertificationPermission.CHANGES_PERMITTED;
-            default:
-                return null;
-        }
+        return switch (level) {
+            case CERTIFIED_NO_CHANGES_ALLOWED -> CertificationPermission.NO_CHANGE_PERMITTED;
+            case CERTIFIED_FORM_FILLING -> CertificationPermission.MINIMAL_CHANGES_PERMITTED;
+            case CERTIFIED_FORM_FILLING_AND_ANNOTATIONS -> CertificationPermission.CHANGES_PERMITTED;
+            default -> null;
+        };
     }
 }

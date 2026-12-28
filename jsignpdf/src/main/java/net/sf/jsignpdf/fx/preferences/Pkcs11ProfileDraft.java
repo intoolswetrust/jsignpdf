@@ -171,7 +171,7 @@ public final class Pkcs11ProfileDraft {
         try {
             Path p = Path.of(library);
             return p.getRoot() != null && !p.toFile().isFile();
-        } catch (InvalidPathException e) {
+        } catch (InvalidPathException _) {
             return true;
         }
     }

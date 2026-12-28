@@ -161,7 +161,7 @@ public final class Pkcs11ConfigText {
         for (String l : body.split("\\r?\\n", -1)) {
             result.add(l);
         }
-        if (!result.isEmpty() && result.get(result.size() - 1).isEmpty()) {
+        if (!result.isEmpty() && result.getLast().isEmpty()) {
             result.remove(result.size() - 1);
         }
         return result;

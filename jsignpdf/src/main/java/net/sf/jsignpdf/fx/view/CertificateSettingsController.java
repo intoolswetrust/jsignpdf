@@ -67,7 +67,7 @@ public class CertificateSettingsController {
                 return null;
             }
         });
-        cmbKeystoreType.setCellFactory(lv -> new ListCell<KeystoreChoice>() {
+        cmbKeystoreType.setCellFactory(_ -> new ListCell<KeystoreChoice>() {
             @Override
             protected void updateItem(KeystoreChoice item, boolean empty) {
                 super.updateItem(item, empty);
@@ -83,10 +83,10 @@ public class CertificateSettingsController {
             }
         });
         cmbKeystoreType.setItems(FXCollections.observableArrayList(buildChoices(null, null)));
-        cmbKeystoreType.valueProperty().addListener((obs, oldV, newV) -> onChoiceSelected(newV));
+        cmbKeystoreType.valueProperty().addListener((_, _, newV) -> onChoiceSelected(newV));
         showLoadStatus(null);
 
-        keyStoreService.setOnSucceeded(e -> {
+        keyStoreService.setOnSucceeded(_ -> {
             String[] aliases = keyStoreService.getValue();
             cmbKeyAlias.setItems(FXCollections.observableArrayList(aliases));
             if (aliases.length > 0) {
@@ -97,7 +97,7 @@ public class CertificateSettingsController {
             }
             refreshKeystoreChoices();
         });
-        keyStoreService.setOnFailed(e -> {
+        keyStoreService.setOnFailed(_ -> {
             Throwable ex = keyStoreService.getException();
             LOGGER.log(Level.WARNING, "Failed to load key aliases", ex);
             cmbKeyAlias.getItems().clear();
@@ -113,8 +113,8 @@ public class CertificateSettingsController {
     }
 
     private void bindToViewModel() {
-        viewModel.ksTypeProperty().addListener((obs, o, n) -> selectFromViewModel());
-        viewModel.ksProviderProperty().addListener((obs, o, n) -> selectFromViewModel());
+        viewModel.ksTypeProperty().addListener((_, _, _) -> selectFromViewModel());
+        viewModel.ksProviderProperty().addListener((_, _, _) -> selectFromViewModel());
         refreshKeystoreChoices();
         txtKeystoreFile.textProperty().bindBidirectional(viewModel.ksFileProperty());
         txtKeystorePassword.textProperty().bindBidirectional(viewModel.ksPasswordProperty());
@@ -195,7 +195,7 @@ public class CertificateSettingsController {
                     status = RES.get("jfx.gui.cert.pkcs11.missing", provider);
                 }
             } else if (ofType.size() == 1) {
-                match = ofType.get(0);
+                match = ofType.getFirst();
             } else if (!ofType.isEmpty()) {
                 status = RES.get("jfx.gui.cert.pkcs11.pick");
             }

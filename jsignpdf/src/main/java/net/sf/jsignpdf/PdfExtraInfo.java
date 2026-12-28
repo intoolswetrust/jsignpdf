@@ -52,16 +52,16 @@ public class PdfExtraInfo {
         try {
             try {
                 reader = new PdfReader(options.getInFile(), options.getPdfOwnerPwdStrX().getBytes());
-            } catch (BadPasswordException e) {
+            } catch (BadPasswordException _) {
                 try {
                     reader = new PdfReader(options.getInFile(), new byte[0]);
-                } catch (Exception e2) {
+                } catch (Exception _) {
                     reader = new PdfReader(options.getInFile());
                 }
-            } catch (Exception e) {
+            } catch (Exception _) {
                 try {
                     reader = new PdfReader(options.getInFile(), new byte[0]);
-                } catch (Exception e2) {
+                } catch (Exception _) {
                     // try to read without password
                     reader = new PdfReader(options.getInFile());
                 }
@@ -69,13 +69,13 @@ public class PdfExtraInfo {
             tmpResult = reader.getNumberOfPages();
         } catch (BadPasswordException e) {
             throw e;
-        } catch (Exception e) {
+        } catch (Exception _) {
             tmpResult = -1;
         } finally {
             if (reader != null) {
                 try {
                     reader.close();
-                } catch (Exception e) {
+                } catch (Exception _) {
                 }
             }
         }
@@ -95,13 +95,13 @@ public class PdfExtraInfo {
         try {
             reader = PdfUtils.getPdfReader(options.getInFile(), options.getPdfOwnerPwdStrX().getBytes());
             tmpResult = pageInfo(reader, aPage);
-        } catch (Exception e) {
+        } catch (Exception _) {
             // nothing to do
         } finally {
             if (reader != null) {
                 try {
                     reader.close();
-                } catch (Exception e) {
+                } catch (Exception _) {
                 }
             }
         }
@@ -132,7 +132,7 @@ public class PdfExtraInfo {
             if (reader != null) {
                 try {
                     reader.close();
-                } catch (Exception e) {
+                } catch (Exception _) {
                     // nothing to do
                 }
             }
@@ -159,13 +159,13 @@ public class PdfExtraInfo {
         try {
             reader = PdfUtils.getPdfReader(options.getInFile(), options.getPdfOwnerPwdStrX().getBytes());
             return relativeRect(reader, field);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         } finally {
             if (reader != null) {
                 try {
                     reader.close();
-                } catch (Exception e) {
+                } catch (Exception _) {
                     // nothing to do
                 }
             }
@@ -193,13 +193,13 @@ public class PdfExtraInfo {
                     result.put(field, rect);
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             // nothing to do
         } finally {
             if (reader != null) {
                 try {
                     reader.close();
-                } catch (Exception e) {
+                } catch (Exception _) {
                     // nothing to do
                 }
             }
@@ -214,7 +214,7 @@ public class PdfExtraInfo {
                     field.urx() - page.getLeft(), field.ury() - page.getBottom(), page.getWidth(), page.getHeight(),
                     reader.getPageRotation(field.page()));
             return rect == null ? null : toVisible(rect, pageInfo(reader, field.page()));
-        } catch (Exception e) {
+        } catch (Exception _) {
             return null;
         }
     }
@@ -379,7 +379,7 @@ public class PdfExtraInfo {
     private static int parseFieldNumber(String number) {
         try {
             return Integer.parseInt(number);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return -1;
         }
     }

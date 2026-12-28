@@ -124,7 +124,7 @@ public class FontUtils {
             }
             try {
                 return Charset.forName(encoding).newEncoder();
-            } catch (Exception e) {
+            } catch (Exception _) {
                 return null;
             }
         }

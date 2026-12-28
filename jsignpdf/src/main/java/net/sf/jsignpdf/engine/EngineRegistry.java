@@ -104,7 +104,7 @@ public final class EngineRegistry {
         if (bundled.isPresent()) {
             return bundled;
         }
-        return sorted.isEmpty() ? Optional.empty() : Optional.of(sorted.get(0));
+        return sorted.isEmpty() ? Optional.empty() : Optional.of(sorted.getFirst());
     }
 
     /**

@@ -23,7 +23,7 @@ public class RecentFilesManager {
         List<String> files = getRecentFiles();
         String path = file.getAbsolutePath();
         files.remove(path);
-        files.add(0, path);
+        files.addFirst(path);
         while (files.size() > MAX_RECENT) {
             files.remove(files.size() - 1);
         }

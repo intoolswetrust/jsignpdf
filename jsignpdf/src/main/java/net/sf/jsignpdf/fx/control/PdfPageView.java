@@ -28,9 +28,9 @@ public class PdfPageView extends Region {
         imageView.setPreserveRatio(true);
         imageView.setSmooth(true);
         imageView.imageProperty().bind(pageImage);
-        pageImage.addListener((obs, oldImage, newImage) -> updateSize());
-        zoomLevel.addListener((obs, oldZoom, newZoom) -> updateSize());
-        renderDpi.addListener((obs, oldDpi, newDpi) -> updateSize());
+        pageImage.addListener((_, _, _) -> updateSize());
+        zoomLevel.addListener((_, _, _) -> updateSize());
+        renderDpi.addListener((_, _, _) -> updateSize());
         getStyleClass().add("pdf-page-view");
     }
 
@@ -83,7 +83,7 @@ public class PdfPageView extends Region {
         try {
             double dpi = Screen.getPrimary().getDpi();
             return dpi > 0 ? dpi : FALLBACK_SCREEN_DPI;
-        } catch (RuntimeException e) {
+        } catch (RuntimeException _) {
             return FALLBACK_SCREEN_DPI;
         }
     }

@@ -48,10 +48,9 @@ public final class Preset {
         if (this == o) {
             return true;
         }
-        if (!(o instanceof Preset)) {
+        if (!(o instanceof Preset other)) {
             return false;
         }
-        Preset other = (Preset) o;
         return filename.equals(other.filename);
     }
 

@@ -63,7 +63,7 @@ public final class TextTimestampSubstitutor {
                     // Explicit locale so month/day names do not silently vary with the JVM default.
                     return new SimpleDateFormat(key.substring(TIMESTAMP_PREFIX.length()), Locale.getDefault())
                             .format(signDate);
-                } catch (IllegalArgumentException ignored) {
+                } catch (IllegalArgumentException _) {
                     return null;
                 }
             }

@@ -97,7 +97,7 @@ final class SignaturePreviewPane extends Pane {
         imageView.setSmooth(true);
         textPane.setMouseTransparent(true);
 
-        signerDebounce.setOnFinished(e -> startSignerResolve());
+        signerDebounce.setOnFinished(_ -> startSignerResolve());
 
         getChildren().add(imageView);
         getChildren().add(textPane);
@@ -106,7 +106,7 @@ final class SignaturePreviewPane extends Pane {
     }
 
     private void bindToViewModel() {
-        InvalidationListener rerender = o -> refresh();
+        InvalidationListener rerender = _ -> refresh();
         signingVM.l2TextProperty().addListener(rerender);
         signingVM.l2TextFontSizeProperty().addListener(rerender);
         signingVM.bgImgPathProperty().addListener(rerender);
@@ -258,7 +258,7 @@ final class SignaturePreviewPane extends Pane {
             float size = PdfSignatureAppearance.fitText(font, text, fitRect, 12f,
                     PdfWriter.RUN_DIRECTION_NO_BIDI);
             return size > 0 ? size : DEFAULT_FONT_SIZE;
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return DEFAULT_FONT_SIZE;
         }
     }
@@ -313,7 +313,7 @@ final class SignaturePreviewPane extends Pane {
     private double widthPoint(String text, double fontPt) {
         try {
             return openPdfBaseFont.getWidthPoint(text, (float) fontPt);
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return text.length() * fontPt * 0.55;
         }
     }
@@ -356,13 +356,13 @@ final class SignaturePreviewPane extends Pane {
                 openPdfBaseFont = BaseFont.createFont(resolved.getName(), resolved.getEncoding(),
                         BaseFont.EMBEDDED, BaseFont.CACHED, resolved.getData(), null);
             }
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             // Fall back to the same built-in face OpenPDF uses.
         }
         if (openPdfBaseFont == null) {
             try {
                 openPdfBaseFont = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED);
-            } catch (Exception ignored) {
+            } catch (Exception _) {
                 // Width fallback remains available.
             }
         }
@@ -376,7 +376,7 @@ final class SignaturePreviewPane extends Pane {
     private Font createFxFont(double fontPx) {
         try {
             return new Font(fxFontFullName, fontPx);
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return Font.font(fontPx);
         }
     }
@@ -390,7 +390,7 @@ final class SignaturePreviewPane extends Pane {
             try {
                 File file = new File(path);
                 if (file.isFile()) loadedImage = new Image(file.toURI().toString());
-            } catch (Exception ignored) {
+            } catch (Exception _) {
                 loadedImage = null;
             }
         }
@@ -438,7 +438,7 @@ final class SignaturePreviewPane extends Pane {
         try {
             String text = Constants.RES.get(key);
             return text == null || text.isEmpty() ? fallback : text;
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             return fallback;
         }
     }
@@ -516,7 +516,7 @@ final class SignaturePreviewPane extends Pane {
                 return new CertificateInfo(extractCommonName(x509),
                         PdfPKCS7.getSubjectFields(x509).toString());
             }
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             // Preview convenience only; a failed load simply shows no signer name.
         }
         return CertificateInfo.EMPTY;
@@ -530,7 +530,7 @@ final class SignaturePreviewPane extends Pane {
                     return String.valueOf(rdn.getValue());
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception _) {
             // No usable CN; the preview falls back to an empty signer name.
         }
         return "";
@@ -557,7 +557,7 @@ final class SignaturePreviewPane extends Pane {
                 sb.append(Character.forDigit((b >> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
             }
             return sb.toString();
-        } catch (Exception e) {
+        } catch (Exception _) {
             return Integer.toHexString(value.hashCode());
         }
     }

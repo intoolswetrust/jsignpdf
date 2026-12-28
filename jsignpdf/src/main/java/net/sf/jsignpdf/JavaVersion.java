@@ -16,14 +16,14 @@ public class JavaVersion {
 
         try {
             rtVersionCl = Class.forName("java.lang.Runtime$Version");
-        } catch (ClassNotFoundException e) {
+        } catch (ClassNotFoundException _) {
             return 8;
         }
 
         try {
             Object versionObj = Runtime.class.getDeclaredMethod("version").invoke(Runtime.getRuntime());
             return (Integer) rtVersionCl.getDeclaredMethod("major").invoke(versionObj);
-        } catch (Exception e) {
+        } catch (Exception _) {
             return 8;
         }
     }

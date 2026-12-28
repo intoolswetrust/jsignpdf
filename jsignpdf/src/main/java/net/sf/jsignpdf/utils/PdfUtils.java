@@ -29,10 +29,10 @@ public class PdfUtils {
         try {
             // try to read without password
             tmpReader = new PdfReader(aFileName);
-        } catch (Exception e) {
+        } catch (Exception _) {
             try {
                 tmpReader = new PdfReader(aFileName, new byte[0]);
-            } catch (Exception e2) {
+            } catch (Exception _) {
                 tmpReader = new PdfReader(aFileName, aPassword);
             }
         }
@@ -57,10 +57,10 @@ public class PdfUtils {
         try {
             // try to read without password
             tmpReader = new PdfReader(content);
-        } catch (Exception e) {
+        } catch (Exception _) {
             try {
                 tmpReader = new PdfReader(content, new byte[0]);
-            } catch (Exception e2) {
+            } catch (Exception _) {
                 tmpReader = new PdfReader(content, aPassword);
             }
         }

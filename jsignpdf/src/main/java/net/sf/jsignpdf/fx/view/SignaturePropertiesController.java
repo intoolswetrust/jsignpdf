@@ -76,12 +76,12 @@ public class SignaturePropertiesController {
      */
     private void bindOutDir() {
         showDir(viewModel.outPathProperty().get());
-        viewModel.outPathProperty().addListener((obs, o, n) -> {
+        viewModel.outPathProperty().addListener((_, _, n) -> {
             if (!syncingDir) {
                 showDir(n);
             }
         });
-        txtOutDir.textProperty().addListener((obs, o, n) -> {
+        txtOutDir.textProperty().addListener((_, _, n) -> {
             syncingDir = true;
             try {
                 viewModel.outPathProperty().set(n == null || n.isEmpty() ? null : n);
@@ -107,12 +107,12 @@ public class SignaturePropertiesController {
      */
     private void bindOutBaseName() {
         showBaseName(viewModel.outBaseNameProperty().get());
-        viewModel.outBaseNameProperty().addListener((obs, o, n) -> {
+        viewModel.outBaseNameProperty().addListener((_, _, n) -> {
             if (!syncingBaseName) {
                 showBaseName(n);
             }
         });
-        txtOutFile.textProperty().addListener((obs, o, n) -> {
+        txtOutFile.textProperty().addListener((_, o, n) -> {
             if (!OutputBaseNameValidation.isValid(n)) {
                 int caret = Math.min(txtOutFile.getCaretPosition(), o == null ? 0 : o.length());
                 txtOutFile.setText(o);
@@ -157,12 +157,12 @@ public class SignaturePropertiesController {
     private void bindOutSuffix() {
         showSuffix(viewModel.outSuffixProperty().get());
         refreshDefaultSuffix();
-        viewModel.outSuffixProperty().addListener((obs, o, n) -> {
+        viewModel.outSuffixProperty().addListener((_, _, n) -> {
             if (!syncingSuffix) {
                 showSuffix(n);
             }
         });
-        chkUseSuffix.selectedProperty().addListener((obs, was, on) -> {
+        chkUseSuffix.selectedProperty().addListener((_, _, on) -> {
             if (syncingSuffix) {
                 return;
             }
@@ -180,7 +180,7 @@ public class SignaturePropertiesController {
                 syncingSuffix = false;
             }
         });
-        txtOutSuffix.textProperty().addListener((obs, o, n) -> {
+        txtOutSuffix.textProperty().addListener((_, o, n) -> {
             if (syncingSuffix) {
                 return;
             }
@@ -237,8 +237,8 @@ public class SignaturePropertiesController {
     public void gateCapabilities(EngineCapabilities caps) {
         caps.gate(chkAppend, Capability.OVERWRITE_MODE);
         enforceAppendForEngine(caps.activeEngineProperty().get());
-        caps.activeEngineProperty().addListener((obs, oldEngine, newEngine) -> enforceAppendForEngine(newEngine));
-        viewModel.appendProperty().addListener((obs, was, isAppend) -> {
+        caps.activeEngineProperty().addListener((_, _, newEngine) -> enforceAppendForEngine(newEngine));
+        viewModel.appendProperty().addListener((_, _, isAppend) -> {
             if (Boolean.FALSE.equals(isAppend)) {
                 enforceAppendForEngine(caps.activeEngineProperty().get());
             }

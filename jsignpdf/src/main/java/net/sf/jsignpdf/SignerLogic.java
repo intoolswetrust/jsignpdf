@@ -83,7 +83,7 @@ public class SignerLogic implements Runnable {
             final SigningEngine engine;
             try {
                 engine = EngineRegistry.getInstance().resolve(options);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException _) {
                 LOGGER.severe(RES.get("console.engineNotFound", StringUtils.defaultString(options.getEngine())));
                 return false;
             }
@@ -153,7 +153,7 @@ public class SignerLogic implements Runnable {
             final SigningEngine engine;
             try {
                 engine = EngineRegistry.getInstance().resolve(options);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException _) {
                 LOGGER.severe(RES.get("console.engineNotFound", StringUtils.defaultString(options.getEngine())));
                 return false;
             }

@@ -68,10 +68,10 @@ public class Pdf2Image {
                 decoder = new PdfDecoder();
                 try {
                     decoder.openPdfFile(options.getInFile(), options.getPdfOwnerPwdStrX());
-                } catch (PdfException e) {
+                } catch (PdfException _) {
                     try {
                         decoder.openPdfFile(options.getInFile(), "");
-                    } catch (PdfException e1) {
+                    } catch (PdfException _) {
                         decoder.openPdfFile(options.getInFile());
                     }
                 }

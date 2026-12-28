@@ -274,7 +274,7 @@ public final class Pkcs11Profiles {
      * Records a rename done through the Preferences dialog, so a selection holding the old id can follow it.
      */
     public synchronized void recordRename(String oldId, String newId) {
-        renames.replaceAll((from, to) -> to.equalsIgnoreCase(oldId) ? newId : to);
+        renames.replaceAll((_, to) -> to.equalsIgnoreCase(oldId) ? newId : to);
         renames.put(key(oldId), newId);
     }
 
@@ -310,8 +310,7 @@ public final class Pkcs11Profiles {
             }
             return p;
         }
-        List<Pkcs11Profile> candidates = profiles.values().stream().filter(p -> p.accepts(keyStoreType))
-                .collect(Collectors.toList());
+        List<Pkcs11Profile> candidates = profiles.values().stream().filter(p -> p.accepts(keyStoreType)).toList();
         if (candidates.isEmpty()) {
             throw new Pkcs11Exception(RES.get("console.pkcs11.noProfile", keyStoreType));
         }
@@ -319,7 +318,7 @@ public final class Pkcs11Profiles {
             throw new Pkcs11Exception(RES.get("console.pkcs11.ambiguous",
                     candidates.stream().map(Pkcs11Profile::id).collect(Collectors.joining(", "))));
         }
-        return candidates.get(0);
+        return candidates.getFirst();
     }
 
     /**
@@ -346,7 +345,7 @@ public final class Pkcs11Profiles {
             for (Pkcs11Backend b : p.mode().backends()) {
                 register(p, b);
             }
-        } catch (Pkcs11Exception e) {
+        } catch (Pkcs11Exception _) {
             // recorded in failures
         }
         return status(id);
@@ -385,7 +384,7 @@ public final class Pkcs11Profiles {
                             throw new Pkcs11Exception(RES.get("console.pkcs11.providerExists", provider.getName()));
                         }
                         Security.addProvider(provider);
-                        registered.computeIfAbsent(key, k -> new EnumMap<>(Pkcs11Backend.class)).put(backend, provider);
+                        registered.computeIfAbsent(key, _ -> new EnumMap<>(Pkcs11Backend.class)).put(backend, provider);
                     }
                 } catch (Pkcs11Exception e) {
                     discard(provider);
@@ -485,7 +484,7 @@ public final class Pkcs11Profiles {
         if (any && unregisterDelayMillis > 0) {
             try {
                 Thread.sleep(unregisterDelayMillis);
-            } catch (InterruptedException e) {
+            } catch (InterruptedException _) {
                 Thread.currentThread().interrupt();
             }
         }
@@ -608,7 +607,7 @@ public final class Pkcs11Profiles {
         Class<?> cls = Class.forName(backend.providerClass());
         try {
             return (Provider) cls.getConstructor(String.class).newInstance(path);
-        } catch (NoSuchMethodException e) {
+        } catch (NoSuchMethodException _) {
             Provider p = (Provider) cls.getConstructor().newInstance();
             return p.configure(path);
         }

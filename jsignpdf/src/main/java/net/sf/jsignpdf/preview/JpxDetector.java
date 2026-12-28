@@ -56,23 +56,21 @@ public final class JpxDetector {
             return false;
         }
         COSBase xobjBase = resolve(resources.getDictionaryObject(COSName.XOBJECT));
-        if (!(xobjBase instanceof COSDictionary)) {
+        if (!(xobjBase instanceof COSDictionary xobjects)) {
             return false;
         }
-        COSDictionary xobjects = (COSDictionary) xobjBase;
         for (COSName name : xobjects.keySet()) {
             COSBase value = resolve(xobjects.getDictionaryObject(name));
-            if (!(value instanceof COSDictionary)) {
+            if (!(value instanceof COSDictionary stream)) {
                 continue;
             }
-            COSDictionary stream = (COSDictionary) value;
             if (hasJpxFilter(stream)) {
                 return true;
             }
             // Form XObjects carry their own /Resources with possibly-nested image XObjects.
             if (COSName.FORM.equals(stream.getDictionaryObject(COSName.SUBTYPE))) {
                 COSBase nested = resolve(stream.getDictionaryObject(COSName.RESOURCES));
-                if (nested instanceof COSDictionary && resourcesContainJpx((COSDictionary) nested, visited)) {
+                if (nested instanceof COSDictionary nestedResources && resourcesContainJpx(nestedResources, visited)) {
                     return true;
                 }
             }
@@ -85,8 +83,8 @@ public final class JpxDetector {
         if (JPX_DECODE.equals(filter)) {
             return true;
         }
-        if (filter instanceof COSArray) {
-            for (COSBase entry : (COSArray) filter) {
+        if (filter instanceof COSArray filters) {
+            for (COSBase entry : filters) {
                 if (JPX_DECODE.equals(resolve(entry))) {
                     return true;
                 }
@@ -96,6 +94,6 @@ public final class JpxDetector {
     }
 
     private static COSBase resolve(COSBase base) {
-        return base instanceof COSObject ? ((COSObject) base).getObject() : base;
+        return base instanceof COSObject object ? object.getObject() : base;
     }
 }

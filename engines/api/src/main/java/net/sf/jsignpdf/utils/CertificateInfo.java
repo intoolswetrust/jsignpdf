@@ -167,7 +167,7 @@ public class CertificateInfo {
             final MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
             final String hex = new BigInteger(1, sha256.digest(cert.getEncoded())).toString(16);
             return "C-" + (hex.length() % 2 == 0 ? hex : "0" + hex).toUpperCase(Locale.ENGLISH);
-        } catch (NoSuchAlgorithmException | CertificateEncodingException e) {
+        } catch (NoSuchAlgorithmException | CertificateEncodingException _) {
             return null;
         }
     }

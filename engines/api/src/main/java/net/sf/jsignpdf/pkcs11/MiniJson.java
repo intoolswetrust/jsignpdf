@@ -165,7 +165,7 @@ final class MiniJson {
         String n = s.substring(start, pos);
         try {
             return fraction ? (Object) Double.valueOf(n) : (Object) Long.valueOf(n);
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             throw error("Bad number " + n);
         }
     }

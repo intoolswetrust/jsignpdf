@@ -55,7 +55,7 @@ public class EncryptionSettingsController {
         // - PASSWORD:    owner/user passwords
         // - CERTIFICATE: encryption certificate
         // - NONE:        nothing (whole details pane and rights hidden)
-        cmbEncryption.valueProperty().addListener((obs, o, n) -> {
+        cmbEncryption.valueProperty().addListener((_, _, n) -> {
             applyEncryptionVisibility(n);
             updateValidation();
         });

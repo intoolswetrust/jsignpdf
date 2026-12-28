@@ -67,21 +67,21 @@ public class SignatureOverlay extends Pane {
         setOnMouseMoved(this::onMouseMoved);
 
         // Bind visibility to placed state
-        viewModel.placedProperty().addListener((obs, o, n) -> {
+        viewModel.placedProperty().addListener((_, _, n) -> {
             sigRect.setVisible(n);
             for (Rectangle h : handles) h.setVisible(n);
             if (!n) setCursor(Cursor.DEFAULT);
         });
 
         // Bind rectangle position/size to ViewModel
-        viewModel.relXProperty().addListener((obs, o, n) -> updateRectPosition());
-        viewModel.relYProperty().addListener((obs, o, n) -> updateRectPosition());
-        viewModel.relWidthProperty().addListener((obs, o, n) -> updateRectPosition());
-        viewModel.relHeightProperty().addListener((obs, o, n) -> updateRectPosition());
+        viewModel.relXProperty().addListener((_, _, _) -> updateRectPosition());
+        viewModel.relYProperty().addListener((_, _, _) -> updateRectPosition());
+        viewModel.relWidthProperty().addListener((_, _, _) -> updateRectPosition());
+        viewModel.relHeightProperty().addListener((_, _, _) -> updateRectPosition());
 
         // Update when overlay size changes
-        widthProperty().addListener((obs, o, n) -> updateRectPosition());
-        heightProperty().addListener((obs, o, n) -> updateRectPosition());
+        widthProperty().addListener((_, _, _) -> updateRectPosition());
+        heightProperty().addListener((_, _, _) -> updateRectPosition());
     }
 
     /**
@@ -125,7 +125,7 @@ public class SignatureOverlay extends Pane {
                 rect.getStyleClass().add("signature-field-blank-rect");
                 rect.setMouseTransparent(true);
                 blankFieldRects.add(rect);
-                getChildren().add(0, rect);
+                getChildren().addFirst(rect);
             }
         }
         updateBlankFieldRectPositions();
@@ -258,7 +258,7 @@ public class SignatureOverlay extends Pane {
         double dy = (my - dragStartY) / h;
 
         switch (dragMode) {
-            case CREATE:
+            case CREATE -> {
                 // Normalize origin and extent so dragging in any direction works
                 double endRelX = mx / w;
                 double endRelY = my / h;
@@ -270,33 +270,32 @@ public class SignatureOverlay extends Pane {
                 viewModel.setRelY(originY);
                 viewModel.setRelWidth(Math.max(0.02, extentW));
                 viewModel.setRelHeight(Math.max(0.02, extentH));
-                break;
-            case RESIZE_BR:
+            }
+            case RESIZE_BR -> {
                 viewModel.setRelWidth(Math.max(0.02, dragStartRelW + dx));
                 viewModel.setRelHeight(Math.max(0.02, dragStartRelH + dy));
-                break;
-            case MOVE:
+            }
+            case MOVE -> {
                 viewModel.setRelX(clamp(dragStartRelX + dx, 0, 1 - viewModel.getRelWidth()));
                 viewModel.setRelY(clamp(dragStartRelY + dy, 0, 1 - viewModel.getRelHeight()));
-                break;
-            case RESIZE_TL:
+            }
+            case RESIZE_TL -> {
                 viewModel.setRelX(clamp(dragStartRelX + dx, 0, dragStartRelX + dragStartRelW - 0.02));
                 viewModel.setRelY(clamp(dragStartRelY + dy, 0, dragStartRelY + dragStartRelH - 0.02));
                 viewModel.setRelWidth(dragStartRelW - (viewModel.getRelX() - dragStartRelX));
                 viewModel.setRelHeight(dragStartRelH - (viewModel.getRelY() - dragStartRelY));
-                break;
-            case RESIZE_TR:
+            }
+            case RESIZE_TR -> {
                 viewModel.setRelWidth(Math.max(0.02, dragStartRelW + dx));
                 viewModel.setRelY(clamp(dragStartRelY + dy, 0, dragStartRelY + dragStartRelH - 0.02));
                 viewModel.setRelHeight(dragStartRelH - (viewModel.getRelY() - dragStartRelY));
-                break;
-            case RESIZE_BL:
+            }
+            case RESIZE_BL -> {
                 viewModel.setRelX(clamp(dragStartRelX + dx, 0, dragStartRelX + dragStartRelW - 0.02));
                 viewModel.setRelWidth(dragStartRelW - (viewModel.getRelX() - dragStartRelX));
                 viewModel.setRelHeight(Math.max(0.02, dragStartRelH + dy));
-                break;
-            default:
-                break;
+            }
+            default -> {}
         }
         e.consume();
     }
@@ -314,15 +313,9 @@ public class SignatureOverlay extends Pane {
 
         DragMode handleMode = getHandleAt(e.getX(), e.getY());
         switch (handleMode) {
-            case RESIZE_TL:
-            case RESIZE_BR:
-                setCursor(Cursor.NW_RESIZE);
-                break;
-            case RESIZE_TR:
-            case RESIZE_BL:
-                setCursor(Cursor.NE_RESIZE);
-                break;
-            default:
+            case RESIZE_TL, RESIZE_BR -> setCursor(Cursor.NW_RESIZE);
+            case RESIZE_TR, RESIZE_BL -> setCursor(Cursor.NE_RESIZE);
+            default -> {
                 double w = getWidth();
                 double h = getHeight();
                 double rx = viewModel.getRelX() * w;
@@ -334,7 +327,7 @@ public class SignatureOverlay extends Pane {
                 } else {
                     setCursor(Cursor.CROSSHAIR);
                 }
-                break;
+            }
         }
     }
 

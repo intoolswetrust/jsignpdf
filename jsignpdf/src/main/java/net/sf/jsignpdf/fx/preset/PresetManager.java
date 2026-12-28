@@ -207,7 +207,7 @@ public class PresetManager {
         if (createdStr != null && !createdStr.isEmpty()) {
             try {
                 createdAt = Instant.parse(createdStr);
-            } catch (DateTimeParseException e) {
+            } catch (DateTimeParseException _) {
                 LOGGER.fine("Unparseable preset.createdAt on " + file + ": " + createdStr);
             }
         }

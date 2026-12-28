@@ -135,7 +135,7 @@ public class CloudFoxy implements IExternalCryptoProvider {
         final MessageDigest messageDigestInner;
         try {
             messageDigestInner = MessageDigest.getInstance(hashAlgorithm.getAlgorithmName());
-        } catch (NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException _) {
             return null;
         }
         byte[] hashInner = messageDigestInner.digest(fingerprint);
@@ -199,7 +199,7 @@ public class CloudFoxy implements IExternalCryptoProvider {
             LOGGER.severe(RES.get("extcsp.nohost", address.host, ex.getMessage()));
         } catch (IOException ex) {
             LOGGER.severe(RES.get("extcsp.iohost", ex.getMessage()));
-        } catch (DecoderException ex) {
+        } catch (DecoderException _) {
             LOGGER.severe(RES.get("extcsp.noaliases"));
         }
         throw new NullPointerException(RES.get("error.keystoreNull"));
@@ -284,7 +284,7 @@ public class CloudFoxy implements IExternalCryptoProvider {
             try {
                 int port = Integer.parseInt(hostAndPort.substring(colon + 1).trim());
                 return port > 0 && port <= 65535 ? new Address(host, port) : null;
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 return null;
             }
         }

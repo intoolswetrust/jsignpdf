@@ -37,7 +37,7 @@ public enum BufferingMode {
         }
         try {
             return BufferingMode.valueOf(v);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException _) {
             return null;
         }
     }

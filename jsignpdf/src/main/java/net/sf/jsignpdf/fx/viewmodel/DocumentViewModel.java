@@ -32,7 +32,7 @@ public class DocumentViewModel {
     private final StringProperty statusText = new SimpleStringProperty("");
 
     public DocumentViewModel() {
-        documentFile.addListener((obs, oldVal, newVal) ->
+        documentFile.addListener((_, _, newVal) ->
                 documentLoaded.set(newVal != null));
     }
 

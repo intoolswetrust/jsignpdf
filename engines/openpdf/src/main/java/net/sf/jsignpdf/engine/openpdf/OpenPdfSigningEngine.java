@@ -187,10 +187,10 @@ public class OpenPdfSigningEngine implements SigningEngine {
             PdfReader reader;
             try {
                 reader = new PdfReader(options.getInFile(), options.getPdfOwnerPwdStrX().getBytes());
-            } catch (Exception e) {
+            } catch (Exception _) {
                 try {
                     reader = new PdfReader(options.getInFile(), new byte[0]);
-                } catch (Exception e2) {
+                } catch (Exception _) {
                     // try to read without password
                     reader = new PdfReader(options.getInFile());
                 }
@@ -252,7 +252,7 @@ public class OpenPdfSigningEngine implements SigningEngine {
                         | (options.isRightModifyAnnotations() ? PdfWriter.ALLOW_MODIFY_ANNOTATIONS : 0)
                         | (options.isRightModifyContents() ? PdfWriter.ALLOW_MODIFY_CONTENTS : 0);
                 switch (options.getPdfEncryption()) {
-                    case PASSWORD:
+                    case PASSWORD -> {
                         if (StringUtils.isEmpty(options.getPdfOwnerPwdStrX())) {
                             LOGGER.severe(RES.get("console.pdfEncError.missingOwnerPassword"));
                             return false;
@@ -262,8 +262,8 @@ public class OpenPdfSigningEngine implements SigningEngine {
                             return false;
                         }
                         stp.setEncryption(true, options.getPdfUserPwdStr(), options.getPdfOwnerPwdStrX(), tmpRight);
-                        break;
-                    case CERTIFICATE:
+                    }
+                    case CERTIFICATE -> {
                         final X509Certificate encCert = KeyStoreUtils.loadCertificate(options.getPdfEncryptionCertFile());
                         if (encCert == null) {
                             LOGGER.severe(RES.get("console.pdfEncError.wrongCertificateFile",
@@ -275,10 +275,11 @@ public class OpenPdfSigningEngine implements SigningEngine {
                             return false;
                         }
                         stp.setEncryption(new Certificate[] { encCert }, new int[] { tmpRight }, PdfWriter.ENCRYPTION_AES_128);
-                        break;
-                    default:
+                    }
+                    default -> {
                         LOGGER.severe(RES.get("console.unsupportedEncryptionType"));
                         return false;
+                    }
                 }
             }
 
