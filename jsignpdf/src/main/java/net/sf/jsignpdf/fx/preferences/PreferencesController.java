@@ -298,12 +298,12 @@ public class PreferencesController {
         // The engine ChoiceBox holds SigningEngine objects; the VM stores the engine id string. Keep the two
         // in sync manually (both directions, so "Reset section" reselecting the default reflects in the combo).
         selectEngineById(vm.engineIdProperty().get());
-        cmbEngine.getSelectionModel().selectedItemProperty().addListener((obs, oldEngine, sel) -> {
+        cmbEngine.getSelectionModel().selectedItemProperty().addListener((_, _, sel) -> {
             if (sel != null) {
                 vm.engineIdProperty().set(sel.id());
             }
         });
-        vm.engineIdProperty().addListener((obs, oldId, newId) -> {
+        vm.engineIdProperty().addListener((_, _, newId) -> {
             SigningEngine sel = cmbEngine.getSelectionModel().getSelectedItem();
             if (sel == null || !sel.id().equals(newId)) {
                 selectEngineById(newId);
@@ -343,9 +343,9 @@ public class PreferencesController {
         rebuildPdfLibsPanel();
         // Re-render the PDF-libs panel whenever the order changes, so rows visually re-sort.
         Runnable rerender = this::rebuildPdfLibsPanel;
-        vm.pdfLibJpedalOrderProperty().addListener((o, a, b) -> rerender.run());
-        vm.pdfLibPdfboxOrderProperty().addListener((o, a, b) -> rerender.run());
-        vm.pdfLibOpenpdfOrderProperty().addListener((o, a, b) -> rerender.run());
+        vm.pdfLibJpedalOrderProperty().addListener((_, _, _) -> rerender.run());
+        vm.pdfLibPdfboxOrderProperty().addListener((_, _, _) -> rerender.run());
+        vm.pdfLibOpenpdfOrderProperty().addListener((_, _, _) -> rerender.run());
     }
 
     private void selectEngineById(String id) {
@@ -393,11 +393,11 @@ public class PreferencesController {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         Button up = new Button("▲");
         up.setTooltip(new javafx.scene.control.Tooltip(RES.get("jfx.gui.preferences.pdfRender.moveUp")));
-        up.setOnAction(e -> vm.moveUp(lib));
+        up.setOnAction(_ -> vm.moveUp(lib));
         up.setDisable(vm.orderOf(lib) == 1);
         Button down = new Button("▼");
         down.setTooltip(new javafx.scene.control.Tooltip(RES.get("jfx.gui.preferences.pdfRender.moveDown")));
-        down.setOnAction(e -> vm.moveDown(lib));
+        down.setOnAction(_ -> vm.moveDown(lib));
         down.setDisable(vm.orderOf(lib) == 3);
         HBox row = new HBox(8, cb, spacer, up, down);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -412,7 +412,7 @@ public class PreferencesController {
         colPkcs11Id.setCellValueFactory(c -> c.getValue().idProperty());
         colPkcs11Library.setCellValueFactory(c -> Bindings.createStringBinding(
                 () -> StringUtils.defaultString(c.getValue().library()), c.getValue().bodyProperty()));
-        colPkcs11Library.setCellFactory(col -> new TableCell<>() {
+        colPkcs11Library.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(String library, boolean empty) {
                 super.updateItem(library, empty);
@@ -430,7 +430,7 @@ public class PreferencesController {
         });
         colPkcs11Status.setCellValueFactory(c -> Bindings.createObjectBinding(c.getValue()::display,
                 c.getValue().bodyProperty(), c.getValue().idProperty()));
-        colPkcs11Status.setCellFactory(col -> new TableCell<>() {
+        colPkcs11Status.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(Pkcs11ProfileDraft.Display display, boolean empty) {
                 super.updateItem(display, empty);
@@ -450,7 +450,7 @@ public class PreferencesController {
             }
         });
         tblPkcs11Profiles.getSelectionModel().selectedItemProperty()
-                .addListener((obs, oldD, newD) -> selectPkcs11Draft(newD));
+                .addListener((_, _, newD) -> selectPkcs11Draft(newD));
         tblPkcs11Profiles.setOnKeyPressed(e -> {
             if (e.getCode() == KeyCode.DELETE && selectedDraft != null) {
                 onPkcs11Remove();
@@ -462,19 +462,19 @@ public class PreferencesController {
             }
         });
         MenuItem miDuplicate = new MenuItem(RES.get("jfx.gui.preferences.pkcs11.duplicate"));
-        miDuplicate.setOnAction(e -> onPkcs11Duplicate());
+        miDuplicate.setOnAction(_ -> onPkcs11Duplicate());
         MenuItem miChangeId = new MenuItem(RES.get("jfx.gui.preferences.pkcs11.changeId"));
-        miChangeId.setOnAction(e -> onPkcs11ChangeId());
+        miChangeId.setOnAction(_ -> onPkcs11ChangeId());
         MenuItem miRemove = new MenuItem(RES.get("jfx.gui.preferences.pkcs11.remove"));
-        miRemove.setOnAction(e -> onPkcs11Remove());
+        miRemove.setOnAction(_ -> onPkcs11Remove());
         ContextMenu menu = new ContextMenu(miDuplicate, miChangeId, new SeparatorMenuItem(), miRemove);
-        menu.setOnShowing(e -> {
+        menu.setOnShowing(_ -> {
             miDuplicate.setDisable(selectedDraft == null);
             miRemove.setDisable(selectedDraft == null);
             miChangeId.setDisable(selectedDraft == null || selectedDraft.isDefault());
         });
         tblPkcs11Profiles.setContextMenu(menu);
-        txtPkcs11Label.textProperty().addListener((obs, o, n) -> {
+        txtPkcs11Label.textProperty().addListener((_, _, n) -> {
             if (!pkcs11Syncing && selectedDraft != null) {
                 editPkcs11(() -> {
                     selectedDraft.setLabel(n);
@@ -485,18 +485,18 @@ public class PreferencesController {
                 refreshPkcs11Derived();
             }
         });
-        cmbPkcs11Provider.valueProperty().addListener((obs, o, n) -> {
+        cmbPkcs11Provider.valueProperty().addListener((_, _, n) -> {
             if (!pkcs11Syncing && selectedDraft != null && n != null) {
                 editPkcs11(() -> selectedDraft.setProvider(n));
             }
         });
-        txtPkcs11Library.textProperty().addListener((obs, o, n) -> {
+        txtPkcs11Library.textProperty().addListener((_, _, n) -> {
             if (!pkcs11Syncing && selectedDraft != null) {
                 editPkcs11(() -> selectedDraft.setLibrary(n));
                 refreshPkcs11Derived();
             }
         });
-        txtPkcs11Body.textProperty().addListener((obs, o, n) -> {
+        txtPkcs11Body.textProperty().addListener((_, _, n) -> {
             if (!pkcs11Syncing && selectedDraft != null) {
                 selectedDraft.bodyProperty().set(n == null ? "" : n);
                 refreshPkcs11Fields(false);
@@ -781,7 +781,7 @@ public class PreferencesController {
         List<Path> found = detector.find(entry);
         String library;
         if (found.size() == 1) {
-            library = found.get(0).toString();
+            library = found.getFirst().toString();
         } else if (found.size() > 1) {
             Path p = choose(RES.get("jfx.gui.preferences.pkcs11.detect.title"),
                     RES.get("jfx.gui.preferences.pkcs11.detect.header"), found, Path::toString);
@@ -792,7 +792,7 @@ public class PreferencesController {
         } else {
             List<String> patterns = detector.expandedPatterns(entry);
             library = patterns.stream().filter(x -> !x.contains("*") && !x.contains("?")).findFirst()
-                    .orElse(patterns.isEmpty() ? "" : patterns.get(0));
+                    .orElse(patterns.isEmpty() ? "" : patterns.getFirst());
         }
         createFromCatalog(entry, library);
     }
@@ -833,7 +833,7 @@ public class PreferencesController {
         for (T item : items) {
             labels.add(label.apply(item));
         }
-        ChoiceDialog<String> dialog = new ChoiceDialog<>(labels.get(0), labels);
+        ChoiceDialog<String> dialog = new ChoiceDialog<>(labels.getFirst(), labels);
         dialog.setTitle(title);
         dialog.setHeaderText(header);
         initOwner(dialog);

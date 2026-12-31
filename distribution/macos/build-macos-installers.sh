@@ -12,7 +12,7 @@
 # The arch auto-detection is kept for local Intel-mac developer builds.
 #
 # Prerequisites on the build machine:
-#   * Azul Zulu+FX 21 (or another JDK 21 bundle that ships the JavaFX modules)
+#   * Azul Zulu+FX 25 (or another JDK 25 bundle that ships the JavaFX modules)
 #     on PATH and pointed at by JAVA_HOME.
 #   * Xcode command line tools (provides hdiutil for the DMG).
 #   * The distribution module already packaged

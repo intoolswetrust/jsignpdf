@@ -46,7 +46,8 @@
                                 <unix>.sh</unix>
                                 <windows>.cmd</windows>
                             </binFileExtensions>
-                            <extraJvmArguments>${jsignpdf.jvm.access}</extraJvmArguments>
+                            <!-- Lets older JREs ignore unknown options and reach the version check in Bootstrap. -->
+                            <extraJvmArguments>-XX:+IgnoreUnrecognizedVMOptions ${jsignpdf.jvm.access}</extraJvmArguments>
                             <platforms>
                                 <platform>unix</platform>
                                 <platform>windows</platform>

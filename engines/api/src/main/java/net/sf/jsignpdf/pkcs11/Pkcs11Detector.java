@@ -121,7 +121,7 @@ public final class Pkcs11Detector {
                 Path r = m;
                 try {
                     r = m.toRealPath();
-                } catch (IOException ignored) {
+                } catch (IOException _) {
                     // keep the path as found
                 }
                 if (real.add(r)) {
@@ -231,7 +231,7 @@ public final class Pkcs11Detector {
                     children.add(child);
                 }
             }
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException _) {
             return;
         }
         children.sort(Comparator.comparing(p -> p.getFileName().toString()));
@@ -249,7 +249,7 @@ public final class Pkcs11Detector {
     private static long lastModified(Path p) {
         try {
             return Files.getLastModifiedTime(p).toMillis();
-        } catch (IOException e) {
+        } catch (IOException _) {
             return 0L;
         }
     }

@@ -10,12 +10,12 @@ sidebar:
 
 ### 1. Install
 
-Download the latest release from the [GitHub releases page](https://github.com/intoolswetrust/jsignpdf/releases/latest). Native installers bundle their own Java 21 runtime; cross-platform ZIPs need Java 21+ from e.g. [Eclipse Adoptium](https://adoptium.net/).
+Download the latest release from the [GitHub releases page](https://github.com/intoolswetrust/jsignpdf/releases/latest). Native installers bundle their own Java 25 runtime; cross-platform ZIPs need Java 25+ from e.g. [Eclipse Adoptium](https://adoptium.net/).
 
 - **Windows x64** — `jsignpdf-<version>-windows-x64.msi` (signed) or `jsignpdf-<version>-windows-x64.zip` (portable).
 - **Linux x64 / aarch64** — `jsignpdf-<version>-linux-<arch>.deb`, `jsignpdf-<version>-linux-<arch>.rpm`, or the matching `.zip`. Flatpak bundles are also published per arch.
-- **macOS Apple Silicon** — `jsignpdf-<version>-macos-aarch64.dmg` (unsigned — expect a Gatekeeper prompt on first launch), or the matching `.zip`. Intel Macs: run the Apple Silicon build under Rosetta 2, or use `jsignpdf-<version>-full.zip` with a locally installed Java 21.
-- **Any OS with Java 21** — `jsignpdf-<version>-full.zip` (JavaFX bundled) or `jsignpdf-<version>-minimal.zip` (CLI / Swing fallback only).
+- **macOS Apple Silicon** — `jsignpdf-<version>-macos-aarch64.dmg` (unsigned — expect a Gatekeeper prompt on first launch), or the matching `.zip`. Intel Macs: run the Apple Silicon build under Rosetta 2, or use `jsignpdf-<version>-full.zip` with a locally installed Java 25.
+- **Any OS with Java 25** — `jsignpdf-<version>-full.zip` (JavaFX bundled) or `jsignpdf-<version>-minimal.zip` (CLI / Swing fallback only).
 
 If you grabbed a ZIP, extract it and run `bin/jsignpdf.sh` (POSIX) or `bin\jsignpdf.cmd` (Windows).
 

@@ -65,7 +65,7 @@ public class DynamicX509TrustManager implements X509TrustManager {
         if (AppConfig.relaxSslSecurity()) {
             try {
                 trustManager.checkServerTrusted(chain, authType);
-            } catch (CertificateException cx) {
+            } catch (CertificateException _) {
                 try {
                     trustStore.setCertificateEntry(UUID.randomUUID().toString(), chain[0]);
                     reloadTrustStore();

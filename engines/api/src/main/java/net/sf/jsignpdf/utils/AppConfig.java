@@ -137,7 +137,7 @@ public final class AppConfig {
         if (value != null) {
             try {
                 return Integer.parseInt(value.trim());
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 // Fall back to the default below.
             }
         }

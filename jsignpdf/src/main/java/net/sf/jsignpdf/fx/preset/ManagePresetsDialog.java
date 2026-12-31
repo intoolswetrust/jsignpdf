@@ -51,7 +51,7 @@ public class ManagePresetsDialog extends Dialog<Void> {
         getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
         ((javafx.scene.control.Button) getDialogPane().lookupButton(ButtonType.CLOSE))
                 .setText(RES.get("jfx.gui.preset.manage.button.close"));
-        setResultConverter(bt -> null);
+        setResultConverter(_ -> null);
     }
 
     private TableView<Preset> buildTable() {
@@ -63,7 +63,7 @@ public class ManagePresetsDialog extends Dialog<Void> {
 
         TableColumn<Preset, Instant> createdCol = new TableColumn<>(RES.get("jfx.gui.preset.manage.column.created"));
         createdCol.setCellValueFactory(cd -> new ReadOnlyObjectWrapper<>(cd.getValue().getCreatedAt()));
-        createdCol.setCellFactory(col -> new TableCell<>() {
+        createdCol.setCellFactory(_ -> new TableCell<>() {
             private final DateFormat fmt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
 
             @Override
@@ -87,7 +87,7 @@ public class ManagePresetsDialog extends Dialog<Void> {
     }
 
     private Callback<TableColumn<Preset, Void>, TableCell<Preset, Void>> buildActionsCellFactory() {
-        return column -> new TableCell<>() {
+        return _ -> new TableCell<>() {
             private final javafx.scene.control.Button renameBtn =
                     new javafx.scene.control.Button(RES.get("jfx.gui.preset.manage.button.rename"));
             private final javafx.scene.control.Button overwriteBtn =
@@ -97,9 +97,9 @@ public class ManagePresetsDialog extends Dialog<Void> {
             private final HBox box = new HBox(6, renameBtn, overwriteBtn, deleteBtn);
 
             {
-                renameBtn.setOnAction(e -> onRename(getTableRow().getItem()));
-                overwriteBtn.setOnAction(e -> onOverwrite(getTableRow().getItem()));
-                deleteBtn.setOnAction(e -> onDelete(getTableRow().getItem()));
+                renameBtn.setOnAction(_ -> onRename(getTableRow().getItem()));
+                overwriteBtn.setOnAction(_ -> onOverwrite(getTableRow().getItem()));
+                deleteBtn.setOnAction(_ -> onDelete(getTableRow().getItem()));
             }
 
             @Override
@@ -173,13 +173,13 @@ public class ManagePresetsDialog extends Dialog<Void> {
     }
 
     private String validationMessage(PresetValidation.Result result) {
-        switch (result) {
-            case EMPTY: return RES.get("jfx.gui.preset.validation.empty");
-            case ILLEGAL_CHAR: return RES.get("jfx.gui.preset.validation.illegalChar");
-            case TOO_LONG: return RES.get("jfx.gui.preset.validation.tooLong");
-            case DUPLICATE: return RES.get("jfx.gui.preset.validation.duplicate");
-            default: return "";
-        }
+        return switch (result) {
+            case EMPTY -> RES.get("jfx.gui.preset.validation.empty");
+            case ILLEGAL_CHAR -> RES.get("jfx.gui.preset.validation.illegalChar");
+            case TOO_LONG -> RES.get("jfx.gui.preset.validation.tooLong");
+            case DUPLICATE -> RES.get("jfx.gui.preset.validation.duplicate");
+            default -> "";
+        };
     }
 
     private void showAlert(Alert.AlertType type, String title, String message) {

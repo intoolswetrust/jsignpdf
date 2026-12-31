@@ -44,7 +44,7 @@ public class JTextAreaHandler extends Handler {
             try (var stringWriter = new StringWriter()) {
                 thrown.printStackTrace(new PrintWriter(stringWriter, true));
                 jTextArea.append(stringWriter.toString());
-            } catch (IOException e) {
+            } catch (IOException _) {
                 // should not happen :)
             }
             jTextArea.append(NEW_LINE);

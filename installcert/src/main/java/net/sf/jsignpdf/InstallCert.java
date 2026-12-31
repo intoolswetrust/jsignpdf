@@ -132,7 +132,7 @@ public class InstallCert {
                 socket.close();
                 System.out.println();
                 System.out.println("No errors, certificate is already trusted");
-            } catch (SSLException e) {
+            } catch (SSLException _) {
                 System.out.println();
                 System.out.println("Certificate is not yet trusted.");
                 // e.printStackTrace(System.out);
@@ -165,7 +165,7 @@ public class InstallCert {
             int k = -1;
             try {
                 k = (line.length() == 0) ? 0 : Integer.parseInt(line) - 1;
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
             }
 
             if (k < 0 || k >= chain.length) {

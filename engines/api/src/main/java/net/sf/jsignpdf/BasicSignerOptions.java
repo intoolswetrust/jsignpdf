@@ -726,7 +726,7 @@ public class BasicSignerOptions {
         if (aValue != null) {
             try {
                 enumInstance = PDFEncryption.valueOf(aValue.toUpperCase(Locale.ENGLISH));
-            } catch (final Exception e) {
+            } catch (final Exception _) {
                 // probably illegal value - fallback to a default (i.e. null)
             }
         }
@@ -803,7 +803,7 @@ public class BasicSignerOptions {
         if (aValue != null) {
             try {
                 certLevel = CertificationLevel.valueOf(aValue.toUpperCase(Locale.ENGLISH));
-            } catch (final Exception e) {
+            } catch (final Exception _) {
                 // probably illegal value - fallback to a default (i.e. null)
             }
         }
@@ -874,7 +874,7 @@ public class BasicSignerOptions {
         if (aValue != null) {
             try {
                 printRight = PrintRight.valueOf(aValue.toUpperCase(Locale.ENGLISH));
-            } catch (final Exception e) {
+            } catch (final Exception _) {
                 // probably illegal value - fallback to a default (i.e. null)
             }
         }
@@ -953,7 +953,7 @@ public class BasicSignerOptions {
         if (aValue != null) {
             try {
                 renderMode = RenderMode.valueOf(aValue.toUpperCase(Locale.ENGLISH));
-            } catch (final Exception e) {
+            } catch (final Exception _) {
                 // probably illegal value - fallback to default (i.e. null)
             }
         }
@@ -1183,7 +1183,7 @@ public class BasicSignerOptions {
         if (aValue != null) {
             try {
                 enumInstance = ServerAuthentication.valueOf(aValue.toUpperCase(Locale.ENGLISH));
-            } catch (final Exception e) {
+            } catch (final Exception _) {
                 // probably illegal value - fallback to a default (i.e. null)
             }
         }
@@ -1404,7 +1404,7 @@ public class BasicSignerOptions {
         if (StringUtils.isNotEmpty(aValue)) {
             try {
                 hashAlg = HashAlgorithm.valueOf(aValue.toUpperCase(Locale.ENGLISH));
-            } catch (final Exception e) {
+            } catch (final Exception _) {
                 // probably illegal value - fallback to a default (i.e. null)
             }
         }
@@ -1451,7 +1451,7 @@ public class BasicSignerOptions {
         if (StringUtils.isNotEmpty(aValue)) {
             try {
                 proxy = Proxy.Type.valueOf(aValue.toUpperCase(Locale.ENGLISH));
-            } catch (final Exception e) {
+            } catch (final Exception _) {
                 // probably illegal value - fallback to a default (i.e. null)
             }
         }

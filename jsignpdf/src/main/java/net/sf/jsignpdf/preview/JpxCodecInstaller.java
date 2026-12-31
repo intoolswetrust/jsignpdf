@@ -140,7 +140,7 @@ public final class JpxCodecInstaller {
         } catch (IOException | InterruptedException | RuntimeException e) {
             try {
                 Files.deleteIfExists(part);
-            } catch (IOException ignored) {
+            } catch (IOException _) {
                 // best effort cleanup
             }
             throw e;

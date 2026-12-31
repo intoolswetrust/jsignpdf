@@ -55,7 +55,7 @@ public class JSignPdfApp extends Application {
         primaryStage.setScene(scene);
 
         // Store configuration on window close
-        primaryStage.setOnCloseRequest(event -> controller.storeAndCleanup());
+        primaryStage.setOnCloseRequest(_ -> controller.storeAndCleanup());
 
         primaryStage.show();
 

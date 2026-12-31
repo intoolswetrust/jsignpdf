@@ -292,7 +292,7 @@ public class MainWindowController {
         signatureOverlay.setVisible(false);
         signatureOverlay.setMouseTransparent(false);
         signatureOverlay.setOnReplaceBlocked(this::showShiftHint);
-        pdfArea.getChildren().add(0, pdfPageView);
+        pdfArea.getChildren().addFirst(pdfPageView);
         pdfArea.getChildren().add(1, signatureOverlay);
         pdfArea.installPreview(signingVM, placementVM, signatureOverlay);
 
@@ -304,7 +304,7 @@ public class MainWindowController {
         pdfArea.minHeightProperty().bind(pdfPageView.prefHeightProperty());
 
         // Auto-enable visible signature when a rectangle is placed
-        placementVM.placedProperty().addListener((obs, wasPlaced, isPlaced) -> {
+        placementVM.placedProperty().addListener((_, _, isPlaced) -> {
             if (isPlaced) {
                 signingVM.visibleProperty().set(true);
                 if (!restoringPlacement) {
@@ -325,16 +325,16 @@ public class MainWindowController {
             }
             updateSigCoordsBadge();
         };
-        placementVM.relXProperty().addListener((obs, o, n) -> syncCoordsFromPlacement.run());
-        placementVM.relYProperty().addListener((obs, o, n) -> syncCoordsFromPlacement.run());
-        placementVM.relWidthProperty().addListener((obs, o, n) -> syncCoordsFromPlacement.run());
-        placementVM.relHeightProperty().addListener((obs, o, n) -> syncCoordsFromPlacement.run());
+        placementVM.relXProperty().addListener((_, _, _) -> syncCoordsFromPlacement.run());
+        placementVM.relYProperty().addListener((_, _, _) -> syncCoordsFromPlacement.run());
+        placementVM.relWidthProperty().addListener((_, _, _) -> syncCoordsFromPlacement.run());
+        placementVM.relHeightProperty().addListener((_, _, _) -> syncCoordsFromPlacement.run());
 
         // React to visible-signature state changes:
         //  - disabled: clear the placement rectangle
         //  - enabled:  auto-place at last-known PDF coordinates (or safe default)
         //              if no rectangle is already placed (e.g. via drag)
-        signingVM.visibleProperty().addListener((obs, wasVisible, isVisible) -> {
+        signingVM.visibleProperty().addListener((_, _, isVisible) -> {
             if (!isVisible) {
                 placementVM.reset();
             } else {
@@ -358,7 +358,7 @@ public class MainWindowController {
 
         // When TSA is turned on but no URL is configured yet, jump the side-panel
         // accordion to the TSA section so the user can fill the required field.
-        signingVM.tsaEnabledProperty().addListener((obs, was, on) -> {
+        signingVM.tsaEnabledProperty().addListener((_, _, on) -> {
             if (on && isBlank(signingVM.tsaUrlProperty().get())) {
                 expandTsaPane();
             }
@@ -374,14 +374,14 @@ public class MainWindowController {
 
         // Status-bar output path label: visible when a document is loaded
         lblOutputPath.managedProperty().bind(lblOutputPath.visibleProperty());
-        signingVM.outFileProperty().addListener((obs, oldVal, newVal) -> updateOutputPathLabel());
-        documentVM.documentFileProperty().addListener((obs, oldVal, newVal) -> {
+        signingVM.outFileProperty().addListener((_, _, _) -> updateOutputPathLabel());
+        documentVM.documentFileProperty().addListener((_, _, _) -> {
             resolveOutputFile();
             updateOutputPathLabel();
         });
-        signingVM.outSuffixProperty().addListener((obs, oldVal, newVal) -> resolveOutputFile());
-        signingVM.outPathProperty().addListener((obs, oldVal, newVal) -> resolveOutputFile());
-        signingVM.outBaseNameProperty().addListener((obs, oldVal, newVal) -> resolveOutputFile());
+        signingVM.outSuffixProperty().addListener((_, _, _) -> resolveOutputFile());
+        signingVM.outPathProperty().addListener((_, _, _) -> resolveOutputFile());
+        signingVM.outBaseNameProperty().addListener((_, _, _) -> resolveOutputFile());
 
         // Initial state for the visible-signature controls.
         // The badge's initial text and style come from FXML (correct for
@@ -412,7 +412,7 @@ public class MainWindowController {
         pdfPageView.renderDpiProperty().bind(documentVM.renderDpiProperty());
 
         // Listen for page changes to trigger re-render
-        documentVM.currentPageProperty().addListener((obs, oldVal, newVal) -> {
+        documentVM.currentPageProperty().addListener((_, _, newVal) -> {
             txtPageNumber.setText(String.valueOf(newVal.intValue()));
             renderCurrentPage();
             updateNavButtonState();
@@ -423,19 +423,19 @@ public class MainWindowController {
         });
 
         // Zoom combo box changes
-        cmbZoom.setOnAction(e -> {
+        cmbZoom.setOnAction(_ -> {
             String val = cmbZoom.getValue();
             if (val != null) {
                 try {
                     double zoom = Double.parseDouble(val.replace("%", "").trim()) / 100.0;
                     documentVM.setZoomLevel(zoom);
-                } catch (NumberFormatException ignored) {
+                } catch (NumberFormatException _) {
                 }
             }
         });
 
         // Zoom level changes update combo and remember the last zoom (persisted on document open / exit)
-        documentVM.zoomLevelProperty().addListener((obs, oldVal, newVal) -> {
+        documentVM.zoomLevelProperty().addListener((_, _, newVal) -> {
             // Only track a real user zoom; ignore the reset-to-1.0 that documentVM.reset() fires on close.
             if (documentVM.isDocumentLoaded()) {
                 lastZoomLevel = newVal.doubleValue();
@@ -447,17 +447,17 @@ public class MainWindowController {
         });
 
         // Page number text field commit
-        txtPageNumber.setOnAction(e -> {
+        txtPageNumber.setOnAction(_ -> {
             try {
                 int page = Integer.parseInt(txtPageNumber.getText().trim());
                 documentVM.setCurrentPage(page);
-            } catch (NumberFormatException ignored) {
+            } catch (NumberFormatException _) {
                 txtPageNumber.setText(String.valueOf(documentVM.getCurrentPage()));
             }
         });
 
         // Setup render service callbacks
-        renderService.setOnSucceeded(e -> {
+        renderService.setOnSucceeded(_ -> {
             RenderedPage rendered = renderService.getValue();
             documentVM.setRenderDpi(rendered.dpi());
             documentVM.setCurrentPageImage(rendered.image());
@@ -465,14 +465,14 @@ public class MainWindowController {
             progressBar.setVisible(false);
             updateStatusForDocument();
         });
-        renderService.setOnFailed(e -> {
+        renderService.setOnFailed(_ -> {
             LOGGER.log(Level.WARNING, "Failed to render page", renderService.getException());
             progressBar.setVisible(false);
             updateStatus(RES.get("jfx.gui.status.renderError"));
         });
 
         // Signing service callbacks
-        signingService.setOnSucceeded(e -> {
+        signingService.setOnSucceeded(_ -> {
             progressBar.setVisible(false);
             boolean success = signingService.getValue();
             if (success) {
@@ -492,7 +492,7 @@ public class MainWindowController {
                                 : "jfx.gui.dialog.signingFailed.text"));
             }
         });
-        signingService.setOnFailed(e -> {
+        signingService.setOnFailed(_ -> {
             progressBar.setVisible(false);
             LOGGER.log(Level.SEVERE, "Signing service error", signingService.getException());
             updateStatus(RES.get("jfx.gui.status.signingFailed") + ": "
@@ -599,12 +599,12 @@ public class MainWindowController {
         // Seed a sensible default for the current engine and keep it in step when the engine changes.
         applyPadesLevelDefaultForEngine(engineCapabilities.activeEngineProperty().get());
         engineCapabilities.activeEngineProperty().addListener(
-                (obs, oldEngine, newEngine) -> applyPadesLevelDefaultForEngine(newEngine));
+                (_, _, newEngine) -> applyPadesLevelDefaultForEngine(newEngine));
         // Re-apply the engine-appropriate value whenever the level is changed by an options/preset load or
         // a reset (those call syncFromOptions/resetToDefaults). This keeps the dropdown from going empty
         // while a PAdES engine is active, and clears a stale level loaded under a non-PAdES engine (which
         // would otherwise trip the EngineMismatchValidator at sign time).
-        signingVM.padesLevelProperty().addListener((obs, oldLevel, newLevel) ->
+        signingVM.padesLevelProperty().addListener((_, _, _) ->
                 applyPadesLevelDefaultForEngine(engineCapabilities.activeEngineProperty().get()));
     }
 
@@ -638,8 +638,8 @@ public class MainWindowController {
             }
         });
         updatePresetComboState();
-        presetManager.getPresets().addListener((javafx.collections.ListChangeListener<Preset>) c -> updatePresetComboState());
-        cmbPresets.getSelectionModel().selectedItemProperty().addListener((obs, oldP, newP) -> {
+        presetManager.getPresets().addListener((javafx.collections.ListChangeListener<Preset>) _ -> updatePresetComboState());
+        cmbPresets.getSelectionModel().selectedItemProperty().addListener((_, _, newP) -> {
             if (newP == null) {
                 return;
             }
@@ -844,13 +844,13 @@ public class MainWindowController {
     }
 
     private String validationMessage(PresetValidation.Result result) {
-        switch (result) {
-            case EMPTY: return RES.get("jfx.gui.preset.validation.empty");
-            case ILLEGAL_CHAR: return RES.get("jfx.gui.preset.validation.illegalChar");
-            case TOO_LONG: return RES.get("jfx.gui.preset.validation.tooLong");
-            case DUPLICATE: return RES.get("jfx.gui.preset.validation.duplicate");
-            default: return "";
-        }
+        return switch (result) {
+            case EMPTY -> RES.get("jfx.gui.preset.validation.empty");
+            case ILLEGAL_CHAR -> RES.get("jfx.gui.preset.validation.illegalChar");
+            case TOO_LONG -> RES.get("jfx.gui.preset.validation.tooLong");
+            case DUPLICATE -> RES.get("jfx.gui.preset.validation.duplicate");
+            default -> "";
+        };
     }
 
     private void refreshRecentFilesMenu() {
@@ -864,12 +864,12 @@ public class MainWindowController {
             for (String path : recentFiles) {
                 MenuItem item = new MenuItem(path);
                 item.setMnemonicParsing(false);
-                item.setOnAction(e -> openDocument(new File(path)));
+                item.setOnAction(_ -> openDocument(new File(path)));
                 menuRecentFiles.getItems().add(item);
             }
             menuRecentFiles.getItems().add(new SeparatorMenuItem());
             MenuItem clear = new MenuItem(RES.get("jfx.gui.menu.file.recentFiles.clear"));
-            clear.setOnAction(e -> {
+            clear.setOnAction(_ -> {
                 recentFilesManager.clear();
                 refreshRecentFilesMenu();
             });
@@ -1003,7 +1003,7 @@ public class MainWindowController {
         }
         try {
             return output.getCanonicalFile().equals(input.getCanonicalFile());
-        } catch (java.io.IOException e) {
+        } catch (java.io.IOException _) {
             return output.getAbsoluteFile().equals(input.getAbsoluteFile());
         }
     }
@@ -1149,7 +1149,7 @@ public class MainWindowController {
             shiftHintTimer.stop();
         }
         // Only revert if the hint is still the message being shown
-        shiftHintTimer.setOnFinished(ev -> {
+        shiftHintTimer.setOnFinished(_ -> {
             if (hintText.equals(lblStatus.getText())) {
                 updateStatusForDocument();
             }
@@ -1547,9 +1547,9 @@ public class MainWindowController {
         // hiding and re-insert it when showing.
         if (detachedSidePanel == null) {
             if (splitPane.getItems().size() < 2) return;
-            detachedSidePanel = splitPane.getItems().remove(0);
+            detachedSidePanel = splitPane.getItems().removeFirst();
         } else {
-            splitPane.getItems().add(0, detachedSidePanel);
+            splitPane.getItems().addFirst(detachedSidePanel);
             detachedSidePanel = null;
             splitPane.setDividerPositions(0.28);
         }
@@ -1571,7 +1571,7 @@ public class MainWindowController {
         Dragboard db = event.getDragboard();
         if (db.hasFiles()) {
             List<File> files = db.getFiles();
-            if (files.size() == 1 && files.get(0).getName().toLowerCase().endsWith(".pdf")) {
+            if (files.size() == 1 && files.getFirst().getName().toLowerCase().endsWith(".pdf")) {
                 event.acceptTransferModes(TransferMode.COPY);
             }
         }
@@ -1584,8 +1584,8 @@ public class MainWindowController {
         boolean success = false;
         if (db.hasFiles()) {
             List<File> files = db.getFiles();
-            if (files.size() == 1 && files.get(0).getName().toLowerCase().endsWith(".pdf")) {
-                openDocument(files.get(0));
+            if (files.size() == 1 && files.getFirst().getName().toLowerCase().endsWith(".pdf")) {
+                openDocument(files.getFirst());
                 success = true;
             }
         }
@@ -1624,7 +1624,7 @@ public class MainWindowController {
             try {
                 PdfExtraInfo extraInfo = new PdfExtraInfo(options);
                 pages = extraInfo.getNumberOfPages();
-            } catch (BadPasswordException e) {
+            } catch (BadPasswordException _) {
                 pages = promptPasswordAndRetry(file);
             }
 
@@ -1686,7 +1686,7 @@ public class MainWindowController {
             try {
                 PdfExtraInfo extraInfo = new PdfExtraInfo(options);
                 return extraInfo.getNumberOfPages();
-            } catch (BadPasswordException e) {
+            } catch (BadPasswordException _) {
                 // Wrong password - loop to ask again
             }
         }
@@ -1726,7 +1726,7 @@ public class MainWindowController {
         // Disable OK button when password field is empty
         Button okButton = (Button) dialog.getDialogPane().lookupButton(okButtonType);
         okButton.setDisable(true);
-        passwordField.textProperty().addListener((obs, oldVal, newVal) ->
+        passwordField.textProperty().addListener((_, _, newVal) ->
                 okButton.setDisable(newVal.trim().isEmpty()));
 
         // Focus the password field when dialog opens

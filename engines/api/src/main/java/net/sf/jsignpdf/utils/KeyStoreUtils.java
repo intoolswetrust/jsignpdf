@@ -129,10 +129,10 @@ public class KeyStoreUtils {
                         if (checkValidity) {
                             try {
                                 tmpX509.checkValidity();
-                            } catch (CertificateExpiredException e) {
+                            } catch (CertificateExpiredException _) {
                                 LOGGER.info(RES.get("console.certificateExpired", tmpAlias));
                                 tmpAddAlias = false;
-                            } catch (CertificateNotYetValidException e) {
+                            } catch (CertificateNotYetValidException _) {
                                 LOGGER.info(RES.get("console.certificateNotYetValid", tmpAlias));
                                 tmpAddAlias = false;
                             }
@@ -212,7 +212,7 @@ public class KeyStoreUtils {
             tmpResult = tmpList.get(tmpIndex);
         } else if (tmpList.size() > 0) {
             // fallback - return the first key
-            tmpResult = tmpList.get(0);
+            tmpResult = tmpList.getFirst();
         }
         LOGGER.info(RES.get("console.usedKeyAlias", tmpResult));
         return tmpResult;
@@ -604,7 +604,7 @@ public class KeyStoreUtils {
                     }
                 }
             }
-        } catch (Exception exception) {
+        } catch (Exception _) {
             // nothing to do here
         }
     }

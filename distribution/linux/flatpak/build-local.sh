@@ -6,7 +6,7 @@
 # native flatpak / flatpak-builder. Produces a .flatpak bundle.
 #
 # Caches that survive across runs:
-#   ~/.local/share/flatpak/                 SDK + runtime + openjdk21 extension
+#   ~/.local/share/flatpak/                 SDK + runtime + openjdk25 extension
 #   distribution/linux/flatpak/build/state  flatpak-builder downloads + ccache
 #   distribution/linux/flatpak/build/repo   OSTree repo accumulating builds
 #   ~/.m2/repository                        Maven (release mode, host build)
@@ -100,7 +100,7 @@ flatpak remote-add --user --if-not-exists flathub \
 flatpak install --user -y --noninteractive flathub \
   "org.freedesktop.Platform//${RUNTIME_VER}" \
   "org.freedesktop.Sdk//${RUNTIME_VER}" \
-  "org.freedesktop.Sdk.Extension.openjdk21//${RUNTIME_VER}"
+  "org.freedesktop.Sdk.Extension.openjdk25//${RUNTIME_VER}"
 
 DESKTOP_ABS="$REPO_ROOT/distribution/linux/jsignpdf.desktop"
 METAINFO_ABS="$REPO_ROOT/distribution/linux/io.github.intoolswetrust.JSignPdf.metainfo.xml"

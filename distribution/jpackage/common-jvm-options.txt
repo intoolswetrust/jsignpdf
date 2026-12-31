@@ -9,3 +9,4 @@
 #
 # Format: one option per line; blank lines and lines starting with '#' are ignored.
 --add-exports=jdk.crypto.cryptoki/sun.security.pkcs11.wrapper=ALL-UNNAMED
+--enable-native-access=ALL-UNNAMED,javafx.graphics

@@ -45,7 +45,7 @@ public final class SignaturePreviewStackPane extends StackPane {
         int overlayIndex = Math.max(0, getChildren().indexOf(overlay));
         getChildren().add(overlayIndex, preview);
 
-        InvalidationListener geometry = o -> updateGeometry();
+        InvalidationListener geometry = _ -> updateGeometry();
         placementVM.placedProperty().addListener(geometry);
         placementVM.relXProperty().addListener(geometry);
         placementVM.relYProperty().addListener(geometry);

@@ -6,7 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Must match runtime-version in io.github.intoolswetrust.JSignPdf.Devel.yaml
 SDK_REF="${FLATPAK_SDK_REF:-org.freedesktop.Sdk//25.08}"
-SDK_EXT="${FLATPAK_SDK_EXT:-openjdk21}"
+SDK_EXT="${FLATPAK_SDK_EXT:-openjdk25}"
 
 REPO_URL="${REPO_URL:-https://github.com/intoolswetrust/jsignpdf.git}"
 BRANCH="${BRANCH:-master}"
@@ -52,7 +52,7 @@ cat << SCRIPT_EOF | env FLATPAK_ENABLE_SDK_EXT="${SDK_EXT}" SCRIPT_DIR="${SCRIPT
 set -euo pipefail
 
 # Enable OpenJDK
-source /usr/lib/sdk/openjdk21/enable.sh
+source /usr/lib/sdk/openjdk25/enable.sh
 
 # Set up directories (use the mounted SCRIPT_DIR)
 WORK_DIR="${SCRIPT_DIR}"

@@ -137,7 +137,7 @@ public final class JpxCodecPrompt {
                     }
                 });
                 success[0] = true;
-            } catch (InterruptedException e) {
+            } catch (InterruptedException _) {
                 // Cancelled by the user; nothing installed.
             } catch (Exception e) {
                 LOGGER.log(Level.WARNING, "JPEG 2000 codec download failed", e);

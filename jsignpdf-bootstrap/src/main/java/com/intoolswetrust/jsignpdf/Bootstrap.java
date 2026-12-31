@@ -24,13 +24,13 @@ import java.util.Locale;
  * </ol>
  *
  * <p>The class is intentionally compiled at bytecode level 52 (Java 8) so that the JRE-version
- * check is reachable on older JREs — a Java 21 class would fail with
+ * check is reachable on older JREs — a Java 25 class would fail with
  * {@code UnsupportedClassVersionError} before any code runs. Only APIs available in Java 8 are used.
  */
 public final class Bootstrap {
 
     /** Minimum Java release JSignPdf supports at runtime. */
-    static final int MIN_JAVA = 21;
+    static final int MIN_JAVA = 25;
 
     /** Real application entry point invoked reflectively. */
     static final String MAIN_CLASS = "net.sf.jsignpdf.Signer";

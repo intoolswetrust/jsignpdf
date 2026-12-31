@@ -53,7 +53,7 @@ public class SignatureSettingsController {
     private final BooleanProperty noBlankFields = new SimpleBooleanProperty(true);
     /** True while no document is loaded, i.e. there is nothing to place a visible signature on. */
     private final BooleanProperty noDocument = new SimpleBooleanProperty(false);
-    private Consumer<SignatureFieldInfo> onSigFieldSelected = field -> {
+    private Consumer<SignatureFieldInfo> onSigFieldSelected = _ -> {
     };
     private boolean updatingSigFields;
 
@@ -77,10 +77,10 @@ public class SignatureSettingsController {
                 return null;
             }
         });
-        cmbSigField.valueProperty().addListener((obs, o, field) -> onSigFieldChanged(field));
+        cmbSigField.valueProperty().addListener((_, _, field) -> onSigFieldChanged(field));
 
-        bgImgDebounce.setOnFinished(e -> updateBgImgPreview(txtBgImgPath.getText()));
-        txtBgImgPath.textProperty().addListener((obs, o, n) -> bgImgDebounce.playFromStart());
+        bgImgDebounce.setOnFinished(_ -> updateBgImgPreview(txtBgImgPath.getText()));
+        txtBgImgPath.textProperty().addListener((_, _, _) -> bgImgDebounce.playFromStart());
         updateBgImgPreview(txtBgImgPath.getText());
     }
 
@@ -97,7 +97,7 @@ public class SignatureSettingsController {
         try {
             cmbSigField.getItems().setAll(fields);
             // The "(create new field)" entry is the null value, rendered by the converter above.
-            cmbSigField.getItems().add(0, null);
+            cmbSigField.getItems().addFirst(null);
             cmbSigField.setValue(null);
         } finally {
             updatingSigFields = false;
@@ -112,7 +112,7 @@ public class SignatureSettingsController {
      * offering a drag that would be ignored.
      */
     public void setOnSigFieldSelected(Consumer<SignatureFieldInfo> handler) {
-        this.onSigFieldSelected = handler != null ? handler : field -> {
+        this.onSigFieldSelected = handler != null ? handler : _ -> {
         };
     }
 
@@ -124,7 +124,7 @@ public class SignatureSettingsController {
      */
     public void gateSigFieldCombo(BooleanBinding unsupportedByEngine) {
         cmbSigField.disableProperty().bind(unsupportedByEngine.or(noBlankFields));
-        unsupportedByEngine.addListener((obs, o, unsupported) -> {
+        unsupportedByEngine.addListener((_, _, unsupported) -> {
             if (Boolean.TRUE.equals(unsupported)) {
                 cmbSigField.setValue(null);
             }
@@ -197,16 +197,16 @@ public class SignatureSettingsController {
         // the view model starts empty and the listener keeps the two in step for the paths that write the
         // property without going through the combo (loading a preset, resetting to defaults).
         viewModel.sigFieldNameProperty().set(null);
-        viewModel.sigFieldNameProperty().addListener((obs, o, name) -> selectFieldNamed(name));
+        viewModel.sigFieldNameProperty().addListener((_, _, name) -> selectFieldNamed(name));
         chkVisibleSig.selectedProperty().bindBidirectional(viewModel.visibleProperty());
         txtL2Text.textProperty().bindBidirectional(viewModel.l2TextProperty());
         txtBgImgPath.textProperty().bindBidirectional(viewModel.bgImgPathProperty());
 
-        viewModel.l2TextFontSizeProperty().addListener((obs, o, n) ->
+        viewModel.l2TextFontSizeProperty().addListener((_, _, n) ->
                 txtFontSize.setText(String.valueOf(n.floatValue())));
         txtFontSize.setText(String.valueOf(viewModel.l2TextFontSizeProperty().get()));
-        txtFontSize.setOnAction(e -> commitFontSize());
-        txtFontSize.focusedProperty().addListener((obs, o, n) -> { if (!n) commitFontSize(); });
+        txtFontSize.setOnAction(_ -> commitFontSize());
+        txtFontSize.focusedProperty().addListener((_, _, n) -> { if (!n) commitFontSize(); });
     }
 
     /**
@@ -232,7 +232,7 @@ public class SignatureSettingsController {
         try {
             float size = Float.parseFloat(text.trim());
             return Float.isFinite(size) ? size : -1;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return -1;
         }
     }
@@ -263,7 +263,7 @@ public class SignatureSettingsController {
             return;
         }
         Image img = new Image(f.toURI().toString(), 260, 160, true, true, true);
-        img.errorProperty().addListener((ChangeListener<Boolean>) (obs, o, n) -> {
+        img.errorProperty().addListener((ChangeListener<Boolean>) (_, _, n) -> {
             if (Boolean.TRUE.equals(n)) {
                 showPreviewPlaceholder(RES.get("jfx.gui.sig.bgImage.error"));
             }

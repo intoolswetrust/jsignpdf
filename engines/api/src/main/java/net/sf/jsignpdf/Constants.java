@@ -474,7 +474,7 @@ public class Constants {
                     version = props.getProperty("version");
                 }
             }
-        } catch (IOException e) {
+        } catch (IOException _) {
             // ignore
         }
         VERSION = version;

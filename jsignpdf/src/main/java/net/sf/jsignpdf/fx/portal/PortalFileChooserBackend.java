@@ -210,7 +210,7 @@ public final class PortalFileChooserBackend {
             }
             throw e;
         } finally {
-            try { handler.close(); } catch (Exception ignored) {}
+            try { handler.close(); } catch (Exception _) {}
         }
     }
 
@@ -244,16 +244,15 @@ public final class PortalFileChooserBackend {
         Variant<?> v = results.get("uris");
         if (v == null) return List.of();
         Object val = v.getValue();
-        if (!(val instanceof List)) return List.of();
-        List<?> raw = (List<?>) val;
+        if (!(val instanceof List<?> raw)) return List.of();
         List<String> uris = new ArrayList<>(raw.size());
         for (Object element : raw) {
-            if (!(element instanceof String)) {
+            if (!(element instanceof String uri)) {
                 throw new IllegalStateException(
                         "Portal returned malformed 'uris': expected String, got " +
                         (element == null ? "null" : element.getClass().getName()));
             }
-            uris.add((String) element);
+            uris.add(uri);
         }
         return uris;
     }
@@ -288,7 +287,7 @@ public final class PortalFileChooserBackend {
                     c = DBusConnectionBuilder.forSessionBus().withShared(false).build();
                     final DBusConnection toClose = c;
                     Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                        try { toClose.disconnect(); } catch (Exception ignored) {}
+                        try { toClose.disconnect(); } catch (Exception _) {}
                     }, "jsignpdf-dbus-shutdown"));
                     CONN = c;
                 }

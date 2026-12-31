@@ -93,24 +93,24 @@ public class TsaSettingsController {
 
         // Toggle TSA details visibility
         tsaDetailsPane.managedProperty().bind(tsaDetailsPane.visibleProperty());
-        chkTsaEnabled.selectedProperty().addListener((obs, o, n) -> {
+        chkTsaEnabled.selectedProperty().addListener((_, _, n) -> {
             tsaDetailsPane.setVisible(n);
             updateValidation();
         });
         tsaDetailsPane.setVisible(false);
 
         // Live validation: TSA URL is required when TSA is enabled.
-        txtTsaUrl.textProperty().addListener((obs, o, n) -> updateValidation());
+        txtTsaUrl.textProperty().addListener((_, _, _) -> updateValidation());
 
         // Toggle auth-dependent panes: show only the inputs relevant to the
         // selected authentication method (user/password vs certificate file).
         tsaUserPane.managedProperty().bind(tsaUserPane.visibleProperty());
         tsaCertPane.managedProperty().bind(tsaCertPane.visibleProperty());
-        cmbTsaAuthn.valueProperty().addListener((obs, o, n) -> applyAuthVisibility(n));
+        cmbTsaAuthn.valueProperty().addListener((_, _, n) -> applyAuthVisibility(n));
         applyAuthVisibility(null);
 
         // Toggle OCSP URL visibility
-        chkOcspEnabled.selectedProperty().addListener((obs, o, n) -> {
+        chkOcspEnabled.selectedProperty().addListener((_, _, n) -> {
             lblOcspServerUrl.setVisible(n);
             txtOcspServerUrl.setVisible(n);
             lblOcspServerUrl.setManaged(n);
@@ -122,7 +122,7 @@ public class TsaSettingsController {
         txtOcspServerUrl.setManaged(false);
 
         // Toggle proxy details visibility
-        cmbProxyType.valueProperty().addListener((obs, o, n) -> {
+        cmbProxyType.valueProperty().addListener((_, _, n) -> {
             boolean showDetails = n != null && n != Proxy.Type.DIRECT;
             lblProxyHost.setVisible(showDetails);
             txtProxyHost.setVisible(showDetails);
@@ -168,11 +168,11 @@ public class TsaSettingsController {
         txtProxyHost.textProperty().bindBidirectional(viewModel.proxyHostProperty());
 
         // Proxy port: String <-> int
-        viewModel.proxyPortProperty().addListener((obs, o, n) ->
+        viewModel.proxyPortProperty().addListener((_, _, n) ->
                 txtProxyPort.setText(String.valueOf(n.intValue())));
         txtProxyPort.setText(String.valueOf(viewModel.proxyPortProperty().get()));
-        txtProxyPort.setOnAction(e -> commitProxyPort());
-        txtProxyPort.focusedProperty().addListener((obs, o, isFocused) -> {
+        txtProxyPort.setOnAction(_ -> commitProxyPort());
+        txtProxyPort.focusedProperty().addListener((_, _, isFocused) -> {
             if (!isFocused) {
                 commitProxyPort();
             }
@@ -222,7 +222,7 @@ public class TsaSettingsController {
         try {
             int port = Integer.parseInt(text.trim());
             return port >= MIN_PROXY_PORT && port <= MAX_PROXY_PORT ? port : -1;
-        } catch (NumberFormatException e) {
+        } catch (NumberFormatException _) {
             return -1;
         }
     }

@@ -83,7 +83,7 @@ final class PrivateKeySignatureToken extends AbstractSignatureTokenConnection {
         if (isPssName(javaSignatureAlgorithm)) {
             try {
                 return newSignature(PSS_JCE_NAME);
-            } catch (NoSuchAlgorithmException e) {
+            } catch (NoSuchAlgorithmException _) {
                 // No portable PSS implementation available; fall back to the BouncyCastle-style name.
             }
         }

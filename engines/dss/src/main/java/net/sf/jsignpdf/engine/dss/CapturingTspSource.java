@@ -80,7 +80,7 @@ final class CapturingTspSource implements TSPSource {
             TimestampToken parsed = new TimestampToken(token.getBytes(), TimestampType.SIGNATURE_TIMESTAMP);
             genTime = String.valueOf(parsed.getGenerationTime());
             certs = parsed.getCertificates().size();
-        } catch (Exception e) {
+        } catch (Exception _) {
             genTime = "unparseable";
         }
         Constants.LOGGER.fine("TSA response <- " + tsaUrl + ": " + token.getBytes().length + " bytes, genTime="
@@ -98,7 +98,7 @@ final class CapturingTspSource implements TSPSource {
                     capturedCerts.putIfAbsent(certToken.getDSSIdAsString(), certToken.getCertificate());
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             // Diagnostics only: a token we cannot parse simply leaves the timestamp chain unnamed in a later
             // untrusted-chain report; it must never interfere with the signing operation itself.
         }

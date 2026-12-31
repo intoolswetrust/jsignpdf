@@ -648,7 +648,7 @@ public class DssSigningEngine implements SigningEngine {
         for (Certificate cert : chain) {
             try {
                 chainBytes += cert.getEncoded().length;
-            } catch (CertificateEncodingException e) {
+            } catch (CertificateEncodingException _) {
                 chainBytes += CERT_SIZE_FALLBACK;
             }
         }
@@ -757,7 +757,7 @@ public class DssSigningEngine implements SigningEngine {
         if (matcher.find()) {
             try {
                 return Integer.valueOf(matcher.group(1));
-            } catch (NumberFormatException e) {
+            } catch (NumberFormatException _) {
                 return null;
             }
         }
@@ -1146,10 +1146,10 @@ public class DssSigningEngine implements SigningEngine {
             throw new IllegalArgumentException(RES.get("console.sigField.notASignatureField", fieldName));
         }
         final List<PDAnnotationWidget> widgets = sigField.getWidgets();
-        if (widgets == null || widgets.isEmpty() || widgets.get(0) == null) {
+        if (widgets == null || widgets.isEmpty() || widgets.getFirst() == null) {
             throw new IllegalArgumentException(RES.get("console.sigField.noWidget", fieldName));
         }
-        return widgets.get(0);
+        return widgets.getFirst();
     }
 
     /**
@@ -1224,7 +1224,7 @@ public class DssSigningEngine implements SigningEngine {
                     return rdn.getValue().toString();
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception _) {
             // fall through to the full DN
         }
         return cert.getSubjectX500Principal().toString();

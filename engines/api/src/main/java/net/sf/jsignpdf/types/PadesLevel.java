@@ -51,7 +51,7 @@ public enum PadesLevel {
             default:
                 try {
                     return PadesLevel.valueOf(v);
-                } catch (IllegalArgumentException e) {
+                } catch (IllegalArgumentException _) {
                     return null;
                 }
         }

@@ -4,7 +4,7 @@
 
 JSignPdf is a Java application for adding digital signatures to PDF documents. It provides both a GUI (JavaFX default, Swing fallback via `-Djsignpdf.swing=true`) and a CLI interface.
 
-- **Java**: 21+
+- **Java**: 25+
 - **Build**: Apache Maven multi-module
 - **Repository**: https://github.com/intoolswetrust/jsignpdf
 
@@ -45,9 +45,8 @@ Two options exist on both paths:
   `website/static/img/screenshots/locales/`. Off by default — twenty images that do not need refreshing with
   every UI change; the *Translations* section of `website/content/screenshots/_index.md` shows them. Each translation is captured in its own JVM
   started in that language, because JavaFX builds its fontconfig fallback chain once per JVM from the startup
-  locale. **CJK needs JavaFX 23:** OpenJFX 21 (the build's `openjfx.version`) leaves CJK fonts out of that
-  chain, so ja / zh-CN / zh-TW show empty boxes. Add `-Dopenjfx.version=23.0.2` (Maven path) or
-  `--javafx-version 23.0.2` (script); `--app` against a DEB/RPM/Flatpak install already runs 23.
+  locale. Releases built with OpenJFX 21 (3.x) leave CJK fonts out of that chain, so `--app` against them
+  shows empty boxes for ja / zh-CN / zh-TW.
 - **Preferences dialog.** Always captured, General tab, as `preferences-general.png`.
 
 The script also takes `--app <path>` to point at an installed JSignPdf instead of the build. There is no
@@ -183,7 +182,7 @@ Per-user state lives under a platform-native `<config-dir>` resolved by `ConfigL
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `pr-builder.yaml` | PR/push to master | `mvn verify` with Java 21 |
+| `pr-builder.yaml` | PR/push to master | `mvn verify` with Java 25 |
 | `push-snapshots.yaml` | Push to master | Deploy SNAPSHOTs to Maven Central |
 | `do-release.yml` | Manual dispatch | **Irreversible half** of a release: `mvn release:prepare`/`perform` → version-bump commits, git tag, Maven Central deploy of the library jars **and** the `full`/`minimal` distribution ZIPs (classified artifacts on `com.github.kwart.jsign:jsignpdf-distribution`, signed via the `release` profile). On success it chains to `package-release.yml`. **Do not re-run on a packaging failure** — re-dispatch `package-release.yml` instead. |
-| `package-release.yml` | Auto (called by `do-release.yml`) **or** manual dispatch | **Resumable half**: downloads the published `full`/`minimal` ZIPs from Maven Central (bounded retry for repo1 propagation), then per-platform jpackage matrix (windows-2022 / ubuntu-24.04 x2 / macos-15) → Flatpak matrix (x86_64 + aarch64) → publish (SHA-256 + SourceForge mirror + GitHub Release). The matrix packages the **exact Central bits** (scripts read the unpacked ZIP via `JSIGNPDF_LIB_DIR`), so re-dispatching it with the same `release-version` cleanly recovers a timed-out run without re-releasing. Native installers use Azul Zulu+FX 21 (`java-package: jdk+fx`) so JavaFX modules are available to `jlink`. No Intel-macOS build is shipped (Apple discontinued Intel; `macos-13` retiring). See `design-doc/3.1-separate-release-steps.md`. |
+| `package-release.yml` | Auto (called by `do-release.yml`) **or** manual dispatch | **Resumable half**: downloads the published `full`/`minimal` ZIPs from Maven Central (bounded retry for repo1 propagation), then per-platform jpackage matrix (windows-2022 / ubuntu-24.04 x2 / macos-15) → Flatpak matrix (x86_64 + aarch64) → publish (SHA-256 + SourceForge mirror + GitHub Release). The matrix packages the **exact Central bits** (scripts read the unpacked ZIP via `JSIGNPDF_LIB_DIR`), so re-dispatching it with the same `release-version` cleanly recovers a timed-out run without re-releasing. Native installers use Azul Zulu+FX 25 (`java-package: jdk+fx`) so JavaFX modules are available to `jlink`. No Intel-macOS build is shipped (Apple discontinued Intel; `macos-13` retiring). See `design-doc/3.1-separate-release-steps.md`. |

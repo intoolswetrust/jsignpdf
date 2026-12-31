@@ -161,27 +161,25 @@ public final class ConfigLocationResolver {
         if (userHome == null || userHome.isEmpty()) {
             return null;
         }
-        switch (os) {
-            case WINDOWS: {
+        return switch (os) {
+            case WINDOWS -> {
                 String appData = env.apply(ENV_APPDATA);
                 if (appData != null && !appData.isEmpty()) {
-                    return Paths.get(appData, "JSignPdf");
+                    yield Paths.get(appData, "JSignPdf");
                 }
                 String userProfile = env.apply(ENV_USERPROFILE);
                 String base = (userProfile != null && !userProfile.isEmpty()) ? userProfile : userHome;
-                return Paths.get(base, "AppData", "Roaming", "JSignPdf");
+                yield Paths.get(base, "AppData", "Roaming", "JSignPdf");
             }
-            case MAC:
-                return Paths.get(userHome, "Library", "Application Support", "JSignPdf");
-            case LINUX:
-            default: {
+            case MAC -> Paths.get(userHome, "Library", "Application Support", "JSignPdf");
+            case LINUX -> {
                 String xdg = env.apply(ENV_XDG_CONFIG_HOME);
                 if (xdg != null && !xdg.isEmpty()) {
-                    return Paths.get(xdg, "jsignpdf");
+                    yield Paths.get(xdg, "jsignpdf");
                 }
-                return Paths.get(userHome, ".config", "jsignpdf");
+                yield Paths.get(userHome, ".config", "jsignpdf");
             }
-        }
+        };
     }
 
     private Path legacyFilePath() {

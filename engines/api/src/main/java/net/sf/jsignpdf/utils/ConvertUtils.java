@@ -84,7 +84,7 @@ public class ConvertUtils {
         } else {
             try {
                 tmpResult = new Integer(toString(anObj));
-            } catch (NumberFormatException nfe) {
+            } catch (NumberFormatException _) {
             }
         }
         return tmpResult;
@@ -120,7 +120,7 @@ public class ConvertUtils {
         } else {
             try {
                 tmpResult = new Float(toString(anObj));
-            } catch (NumberFormatException nfe) {
+            } catch (NumberFormatException _) {
             }
         }
         return tmpResult;

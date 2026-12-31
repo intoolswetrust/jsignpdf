@@ -131,12 +131,6 @@ public final class ScreenshotScenario {
      * once per JVM, for the locale current when the font system starts, and orders it by that language - which is
      * what a user starting the application in that language gets, and the point of the gallery.
      *
-     * <p>
-     * Even then, OpenJFX 21 leaves CJK fonts out of the chain entirely, so ja / zh-CN / zh-TW render as empty
-     * boxes; OpenJFX 23 picks the CJK font. Run the gallery with {@code -Dopenjfx.version=23.0.2} to get
-     * readable images of those translations.
-     * </p>
-     *
      * @param tag a BCP-47 tag from {@link SupportedLanguages#tags()}
      */
     public static void prepareGallery(String tag) throws Exception {

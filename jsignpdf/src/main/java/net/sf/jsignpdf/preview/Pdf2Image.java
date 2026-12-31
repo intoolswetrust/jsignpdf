@@ -1,12 +1,7 @@
 package net.sf.jsignpdf.preview;
 
-import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.IOException;
-import java.io.RandomAccessFile;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
 
 import net.sf.jsignpdf.BasicSignerOptions;
 import net.sf.jsignpdf.Constants;
@@ -17,10 +12,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
 import org.jpedal.PdfDecoder;
 import org.jpedal.exception.PdfException;
-import org.openpdf.renderer.PDFFile;
-import org.openpdf.renderer.PDFPage;
-import org.openpdf.renderer.PDFParseException;
-import org.openpdf.renderer.decrypt.PDFPassword;
+import org.openpdf.renderer.core.OpenPdfCoreRenderer;
 import org.openpdf.text.pdf.PdfReader;
 
 /** Converts PDF pages to images for the JavaFX preview. */
@@ -76,10 +68,10 @@ public class Pdf2Image {
                 decoder = new PdfDecoder();
                 try {
                     decoder.openPdfFile(options.getInFile(), options.getPdfOwnerPwdStrX());
-                } catch (PdfException e) {
+                } catch (PdfException _) {
                     try {
                         decoder.openPdfFile(options.getInFile(), "");
-                    } catch (PdfException e1) {
+                    } catch (PdfException _) {
                         decoder.openPdfFile(options.getInFile());
                     }
                 }
@@ -98,40 +90,19 @@ public class Pdf2Image {
         return result;
     }
 
-    public BufferedImage getImageUsingOpenPdfRenderer(final int pageNumber) {
-        BufferedImage result = null;
-        RandomAccessFile raf = null;
-        try {
-            File file = new File(options.getInFile());
-            raf = new RandomAccessFile(file, "r");
-            FileChannel channel = raf.getChannel();
-            ByteBuffer buffer = channel.map(FileChannel.MapMode.READ_ONLY, 0, channel.size());
-            PDFFile pdfFile;
-            try {
-                pdfFile = new PDFFile(buffer, new PDFPassword(options.getPdfOwnerPwdStrX()));
-            } catch (PDFParseException e) {
-                try {
-                    pdfFile = new PDFFile(buffer, new PDFPassword(""));
-                } catch (PDFParseException e2) {
-                    pdfFile = new PDFFile(buffer);
-                }
-            }
-            PDFPage page = pdfFile.getPage(pageNumber);
-            Rectangle rect = new Rectangle(0, 0, (int) page.getBBox().getWidth(), (int) page.getBBox().getHeight());
-            double dpi = PreviewRenderSettings.effectiveRenderDpi(rect.width, rect.height);
+    /**
+     * Renders the page with the OpenPDF renderer, which cannot open files that need a password.
+     */
+    public BufferedImage getImageUsingOpenPdfRenderer(final int page) {
+        try (var renderer = new OpenPdfCoreRenderer(new File(options.getInFile()))) {
+            var pageSize = renderer.getPageSize(page);
+            double dpi = PreviewRenderSettings.effectiveRenderDpi(pageSize.getWidth(), pageSize.getHeight());
             lastRenderDpi = dpi;
-            double scale = dpi / PreviewRenderSettings.PDF_POINTS_PER_INCH;
-            int imgWidth = (int) Math.round(rect.width * scale);
-            int imgHeight = (int) Math.round(rect.height * scale);
-            result = (BufferedImage) page.getImage(imgWidth, imgHeight, rect, null, true, true);
+            return renderer.renderPage(page, (float) dpi);
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            if (raf != null) {
-                try { raf.close(); } catch (IOException e) { e.printStackTrace(); }
-            }
+            return null;
         }
-        return result;
     }
 
     public BufferedImage getImageUsingPdfBox(final int page) {

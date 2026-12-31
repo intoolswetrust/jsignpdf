@@ -114,7 +114,7 @@ public final class NativeFileChooser {
                 if (result.isEmpty()) return null;
                 List<Path> paths = result.get();
                 if (paths.isEmpty()) return null;
-                return toFileIfOwnerShowing(paths.get(0), owner);
+                return toFileIfOwnerShowing(paths.getFirst(), owner);
             } catch (Exception e) {
                 markPortalFailed(e);
             }
@@ -154,7 +154,7 @@ public final class NativeFileChooser {
                 if (result.isEmpty()) return null;
                 List<Path> paths = result.get();
                 if (paths.isEmpty()) return null;
-                Path p = appendExtensionIfNeeded(paths.get(0));
+                Path p = appendExtensionIfNeeded(paths.getFirst());
                 return toFileIfOwnerShowing(p, owner);
             } catch (Exception e) {
                 markPortalFailed(e);
@@ -179,7 +179,7 @@ public final class NativeFileChooser {
                 if (result.isEmpty()) return null;
                 List<Path> paths = result.get();
                 if (paths.isEmpty()) return null;
-                return recordGrant(toFileIfOwnerShowing(paths.get(0), owner));
+                return recordGrant(toFileIfOwnerShowing(paths.getFirst(), owner));
             } catch (Exception e) {
                 markPortalFailed(e);
             }
@@ -212,11 +212,11 @@ public final class NativeFileChooser {
 
     private String singleGlobExtension() {
         ExtensionFilter f = selectedFilter != null ? selectedFilter
-                : (filters.isEmpty() ? null : filters.get(0));
+                : (filters.isEmpty() ? null : filters.getFirst());
         if (f == null) return null;
         List<String> exts = f.extensions();
         if (exts.size() != 1) return null; // multi-glob — do not guess
-        String glob = exts.get(0);
+        String glob = exts.getFirst();
         if (!glob.startsWith("*.")) return null;
         String bare = glob.substring(2);
         if (bare.isEmpty() || bare.contains(".") || bare.contains("*")) return null;
@@ -228,21 +228,20 @@ public final class NativeFileChooser {
     // -----------------------------------------------------------------------
 
     private boolean shouldUsePortal() {
-        switch (OVERRIDE) {
-            case FX:     return false;
-            case PORTAL: {
+        return switch (OVERRIDE) {
+            case FX -> false;
+            case PORTAL -> {
                 if (!Sandbox.isLinux()) {
                     LOGGER.fine("jsignpdf.filechooser=portal but not Linux; using FX");
-                    return false;
+                    yield false;
                 }
-                return !portalDisabled && isPortalReachable();
+                yield !portalDisabled && isPortalReachable();
             }
-            default: // AUTO
-                return Sandbox.isLinux()
-                        && Sandbox.isSandboxed()
-                        && !portalDisabled
-                        && isPortalReachable();
-        }
+            case AUTO -> Sandbox.isLinux()
+                    && Sandbox.isSandboxed()
+                    && !portalDisabled
+                    && isPortalReachable();
+        };
     }
 
     private static boolean isPortalReachable() {
