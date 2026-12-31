@@ -262,6 +262,8 @@ Once the signature rectangle is visible, it can be adjusted directly in the prev
 * drag inside the rectangle to move the signature;
 * drag a corner handle to resize it.
 
+The rectangle keeps its distance from the page corner selected in _Reference corner_, see <<Reference corner>>.
+
 The mouse cursor changes according to the available operation. The preview also renders the configured signature text and images inside the rectangle, making it easier to position and size the signature before signing.
 
 The preview reproduces the appearance of the OpenPDF engine. It is an approximation of the final result: the DSS engine wraps and insets the signature text slightly differently, so with that engine the preview shows the right content and placement, but the text may not break across lines exactly as it does in the signed document.
@@ -897,6 +899,32 @@ Coordinates refer to the page as it is displayed: on a rotated page (`/Rotate` 9
 In the JavaFX interface you can create the signature rectangle visually by holding *Shift* and dragging on the document preview.
 
 After the rectangle has been created, it can be edited directly with the mouse. Drag inside the rectangle to move it, or drag one of its corner handles to resize it. The signature coordinates are updated automatically while the rectangle is moved or resized.
+
+==== Reference corner
+
+_JavaFX panel: Signature Appearance_
+
+_Reference corner_ selects the page corner the signature keeps its margins from. Use it when one preset has to work on pages of different sizes, for example to keep a signature 20 points from the right edge and 30 points from the bottom edge on both A4 and A3 drawings.
+
+Changing the corner does not move the rectangle on the current page, it only changes how the position is stored: distances from the right or top edge are stored as negative coordinates, the same ones the command line accepts. The combo is available once a signature rectangle is placed. The status bar shows the corner, the horizontal and vertical margin, and the signature size, e.g. `LR 20/30 pt · 150×60`.
+
+The default rectangle, placed when you enable _Visible signature_ without drawing one, is anchored to the lower right corner. A rectangle you draw uses the selected corner.
+
+Margins are measured from the edges of the whole page (media box). On a cropped page the panel shows a note about it. When a stored position is outside the visible part of the page, the rectangle is not shown, but the position is still used for signing.
+
+The same 150×60 points signature with a 20 points horizontal and 30 points vertical margin on the command line:
+
+[cols="1,3"]
+|===
+|Corner |Options
+
+|Lower left |`-llx 20 -lly 30 -urx 170 -ury 90`
+|Lower right |`-llx -170 -lly 30 -urx -20 -ury 90`
+|Upper left |`-llx 20 -lly -90 -urx 170 -ury -30`
+|Upper right |`-llx -170 -lly -90 -urx -20 -ury -30`
+|===
+
+A plain `0` always means the left or bottom edge. To reach the right or top edge, use a tiny negative value such as `-urx -0.01`; `-1.4E-45` gives the exact edge, which is also how the JavaFX interface stores it.
 
 ==== Display
 

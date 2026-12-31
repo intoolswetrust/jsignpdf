@@ -20,6 +20,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import net.sf.jsignpdf.utils.SignaturePositionUtils;
+
 /**
  * Integration tests for {@link SignerOptionsFromCmdLine} that exercise the stdin-password feature end-to-end:
  * CLI parsing + canonical ordering + warning emission.
@@ -28,6 +30,16 @@ public class SignerOptionsFromCmdLineTest {
 
     @Rule
     public TemporaryFolder tempFolder = new TemporaryFolder();
+
+    @Test
+    public void smallestNegativePositionMeansTheExactRightEdge() throws Exception {
+        Fixture f = new Fixture("");
+        f.opts.setCmdLine(new String[] { "-llx", "-150", "-urx", "-1.4E-45" });
+        f.opts.loadCmdLine();
+        assertEquals(-150f, f.opts.getPositionLLX(), 0f);
+        assertEquals(-Float.MIN_VALUE, f.opts.getPositionURX(), 0f);
+        assertEquals(595.32f, SignaturePositionUtils.resolve(f.opts.getPositionURX(), 595.32f), 0f);
+    }
 
     @Test
     public void flagAndSentinel_singlePasswordReadFromStdin() throws Exception {

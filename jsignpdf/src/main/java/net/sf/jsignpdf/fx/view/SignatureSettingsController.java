@@ -26,6 +26,8 @@ import javafx.util.StringConverter;
 import net.sf.jsignpdf.Constants;
 import net.sf.jsignpdf.fx.util.NativeFileChooser;
 import net.sf.jsignpdf.fx.util.NativeFileChooser.ExtensionFilter;
+import net.sf.jsignpdf.fx.viewmodel.ReferenceCorner;
+import net.sf.jsignpdf.fx.viewmodel.SignaturePlacementViewModel;
 import net.sf.jsignpdf.fx.viewmodel.SigningOptionsViewModel;
 import net.sf.jsignpdf.types.SignatureFieldInfo;
 
@@ -40,6 +42,8 @@ public class SignatureSettingsController {
     @FXML private CheckBox chkVisibleSig;
     @FXML private ComboBox<SignatureFieldInfo> cmbSigField;
     @FXML private VBox visibleSigPane;
+    @FXML private ComboBox<ReferenceCorner> cmbReferenceCorner;
+    @FXML private Label lblPositionHint;
     @FXML private TextArea txtL2Text;
     @FXML private TextField txtFontSize;
     @FXML private TextField txtBgImgPath;
@@ -78,6 +82,21 @@ public class SignatureSettingsController {
             }
         });
         cmbSigField.valueProperty().addListener((_, _, field) -> onSigFieldChanged(field));
+
+        cmbReferenceCorner.getItems().setAll(ReferenceCorner.values());
+        cmbReferenceCorner.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(ReferenceCorner corner) {
+                return corner == null ? "" : RES.get("jfx.gui.sig.referenceCorner." + corner.name());
+            }
+
+            @Override
+            public ReferenceCorner fromString(String string) {
+                return null;
+            }
+        });
+        lblPositionHint.managedProperty().bind(lblPositionHint.visibleProperty());
+        lblPositionHint.visibleProperty().bind(lblPositionHint.textProperty().isNotEmpty());
 
         bgImgDebounce.setOnFinished(_ -> updateBgImgPreview(txtBgImgPath.getText()));
         txtBgImgPath.textProperty().addListener((_, _, _) -> bgImgDebounce.playFromStart());
@@ -181,6 +200,21 @@ public class SignatureSettingsController {
     public void setViewModel(SigningOptionsViewModel vm) {
         this.viewModel = vm;
         bindToViewModel();
+    }
+
+    /**
+     * Connects the reference corner combo. It is disabled while no rectangle is placed, as there is nothing to convert.
+     */
+    public void setPlacementViewModel(SignaturePlacementViewModel placementVM) {
+        cmbReferenceCorner.valueProperty().bindBidirectional(placementVM.referenceCornerProperty());
+        cmbReferenceCorner.disableProperty().bind(placementVM.placedProperty().not());
+    }
+
+    /**
+     * Shows a note about the signature position under the reference corner, or hides it when the text is empty.
+     */
+    public void setPositionHint(String hint) {
+        lblPositionHint.setText(hint);
     }
 
     /**

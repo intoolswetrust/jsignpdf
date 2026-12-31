@@ -14,12 +14,15 @@ import net.sf.jsignpdf.utils.SignaturePositionUtils;
  */
 public final class VisibleSignatureCoordinator {
 
+    private static final float EDGE_TOLERANCE = 0.01f;
+
     private VisibleSignatureCoordinator() {
     }
 
     /**
-     * Captures the placement rectangle as PDF coordinates and stores them on the signing view model, along with
-     * {@code visible=true} and the active page number. No-op if no rectangle is placed.
+     * Captures the placement rectangle as PDF coordinates, measured from the placement's reference corner, and stores
+     * them on the signing view model, along with {@code visible=true} and the active page number. No-op if no rectangle
+     * is placed.
      *
      * @param placementVM source of the rectangle (in relative 0..1 coords of the page's visible area)
      * @param signingVM target view model receiving PDF coords + visibility flag
@@ -34,7 +37,8 @@ public final class VisibleSignatureCoordinator {
         }
         signingVM.visibleProperty().set(true);
         signingVM.pageProperty().set(page);
-        float[] coords = placementVM.toPdfCoordinates(pageInfo);
+        float[] coords = placementVM.getReferenceCorner().toStored(placementVM.toPdfCoordinates(pageInfo),
+                pageInfo.getWidth(), pageInfo.getHeight());
         signingVM.positionLLXProperty().set(coords[0]);
         signingVM.positionLLYProperty().set(coords[1]);
         signingVM.positionURXProperty().set(coords[2]);
@@ -50,7 +54,8 @@ public final class VisibleSignatureCoordinator {
      * No-op if the signing VM has {@code visible=false} or {@link #hasUsablePosition} rejects the coordinates. The
      * latter guard means callers can pass stale default coordinates without corrupting the placement — the user just
      * has to place the rectangle themselves. Negative coordinates are resolved against the page size, as the signing
-     * engines do, and the signing VM keeps them as they are.
+     * engines do, and the signing VM keeps them as they are. Chosen coordinates also select the reference corner, even
+     * when they do not fit the page.
      *
      * @return true when the placement was updated
      */
@@ -64,6 +69,9 @@ public final class VisibleSignatureCoordinator {
         float lly = signingVM.positionLLYProperty().get();
         float urx = signingVM.positionURXProperty().get();
         float ury = signingVM.positionURYProperty().get();
+        if (!isDefaultPosition(llx, lly, urx, ury)) {
+            placementVM.setReferenceCorner(ReferenceCorner.of(llx, lly, urx, ury));
+        }
         if (!hasUsablePosition(llx, lly, urx, ury, pageInfo)) {
             return false;
         }
@@ -89,19 +97,29 @@ public final class VisibleSignatureCoordinator {
      * @return true when the rectangle can be shown as-is
      */
     public static boolean hasUsablePosition(float llx, float lly, float urx, float ury, PageInfo pageInfo) {
-        if (llx == Constants.DEFVAL_LLX && lly == Constants.DEFVAL_LLY
-                && urx == Constants.DEFVAL_URX && ury == Constants.DEFVAL_URY) {
+        if (isDefaultPosition(llx, lly, urx, ury)) {
             return false;
         }
         float[] r = resolve(llx, lly, urx, ury, pageInfo);
         float visibleRight = pageInfo.getVisibleX() + pageInfo.getVisibleWidth();
         float visibleTop = pageInfo.getVisibleY() + pageInfo.getVisibleHeight();
         return r[2] - r[0] > 1f && r[3] - r[1] > 1f
-                && r[0] >= pageInfo.getVisibleX() && r[1] >= pageInfo.getVisibleY()
-                && r[2] <= visibleRight && r[3] <= visibleTop;
+                && r[0] >= pageInfo.getVisibleX() - EDGE_TOLERANCE && r[1] >= pageInfo.getVisibleY() - EDGE_TOLERANCE
+                && r[2] <= visibleRight + EDGE_TOLERANCE && r[3] <= visibleTop + EDGE_TOLERANCE;
     }
 
-    private static float[] resolve(float llx, float lly, float urx, float ury, PageInfo pageInfo) {
+    /**
+     * Tells whether the coordinates are the untouched default rectangle, i.e. no position was chosen yet.
+     */
+    public static boolean isDefaultPosition(float llx, float lly, float urx, float ury) {
+        return llx == Constants.DEFVAL_LLX && lly == Constants.DEFVAL_LLY
+                && urx == Constants.DEFVAL_URX && ury == Constants.DEFVAL_URY;
+    }
+
+    /**
+     * Resolves stored coordinates to the absolute rectangle on the given page.
+     */
+    public static float[] resolve(float llx, float lly, float urx, float ury, PageInfo pageInfo) {
         return new float[] { SignaturePositionUtils.resolve(llx, pageInfo.getWidth()),
                 SignaturePositionUtils.resolve(lly, pageInfo.getHeight()),
                 SignaturePositionUtils.resolve(urx, pageInfo.getWidth()),

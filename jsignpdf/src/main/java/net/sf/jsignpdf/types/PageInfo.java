@@ -39,6 +39,13 @@ public class PageInfo {
         return height;
     }
 
+    /**
+     * Tells whether only a part of the page is visible. Differences under 0.01 pt are ignored.
+     */
+    public boolean isCropped() {
+        return visibleX > 0.01f || visibleY > 0.01f || width - visibleWidth > 0.01f || height - visibleHeight > 0.01f;
+    }
+
     public float getVisibleX() {
         return visibleX;
     }

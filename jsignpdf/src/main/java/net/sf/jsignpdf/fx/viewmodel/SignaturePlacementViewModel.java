@@ -2,8 +2,10 @@ package net.sf.jsignpdf.fx.viewmodel;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import net.sf.jsignpdf.types.PageInfo;
 
 /**
@@ -15,6 +17,8 @@ public class SignaturePlacementViewModel {
 
     private final BooleanProperty placementMode = new SimpleBooleanProperty(false);
     private final BooleanProperty placed = new SimpleBooleanProperty(false);
+
+    private final ObjectProperty<ReferenceCorner> referenceCorner = new SimpleObjectProperty<>(ReferenceCorner.LL);
 
     // Relative coordinates (0.0 - 1.0) on the image
     private final DoubleProperty relX = new SimpleDoubleProperty(0);
@@ -31,6 +35,11 @@ public class SignaturePlacementViewModel {
     public BooleanProperty placedProperty() { return placed; }
     public boolean isPlaced() { return placed.get(); }
     public void setPlaced(boolean p) { placed.set(p); }
+
+    // --- Reference corner ---
+    public ObjectProperty<ReferenceCorner> referenceCornerProperty() { return referenceCorner; }
+    public ReferenceCorner getReferenceCorner() { return referenceCorner.get(); }
+    public void setReferenceCorner(ReferenceCorner corner) { referenceCorner.set(corner); }
 
     // --- Relative coordinates ---
     public DoubleProperty relXProperty() { return relX; }
@@ -98,6 +107,9 @@ public class SignaturePlacementViewModel {
         setPlaced(true);
     }
 
+    /**
+     * Removes the rectangle. The reference corner is kept for the next one.
+     */
     public void reset() {
         placementMode.set(false);
         placed.set(false);
