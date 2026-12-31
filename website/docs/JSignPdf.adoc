@@ -98,7 +98,7 @@ Each release provides per-platform installers (each bundles its own Java 25 runt
 |Artifact |Description
 
 |`jsignpdf-${VERSION}-full.zip`
-|Cross-platform ZIP with all dependencies plus JavaFX natives for Windows x64, Linux x64, macOS x64 and macOS Apple Silicon. The `bin/jsignpdf.sh` / `bin\jsignpdf.cmd` launchers pick the matching JavaFX classifier at startup. Use this when you carry the same JSignPdf install across multiple machines / OSes.
+|Cross-platform ZIP with all dependencies plus JavaFX natives for Windows x64, Linux x64, Linux aarch64, macOS x64 and macOS Apple Silicon. The `bin/jsignpdf.sh` / `bin\jsignpdf.cmd` launchers pick the matching JavaFX classifier at startup. Use this when you carry the same JSignPdf install across multiple machines / OSes.
 
 |`jsignpdf-${VERSION}-minimal.zip`
 |Cross-platform ZIP without JavaFX. Suitable for headless / CLI signing, or as the basis for downstream packagers (Debian, Homebrew). The GUI falls back to the legacy Swing UI automatically when invoked.

@@ -38,7 +38,7 @@
         <openjfx.version>25.0.5</openjfx.version>
         <dbus-java.version>5.2.2</dbus-java.version>
 
-        <!-- Keep in sync with distribution/jpackage/common-jvm-options.txt and the Flatpak launcher. -->
+        <!-- Keep in sync with the Flatpak launcher and distribution/jpackage/common-jvm-options.txt, which adds javafx.graphics because JavaFX is a named module there. -->
         <jsignpdf.jvm.access>--add-exports=jdk.crypto.cryptoki/sun.security.pkcs11.wrapper=ALL-UNNAMED --enable-native-access=ALL-UNNAMED</jsignpdf.jvm.access>
     </properties>
 
