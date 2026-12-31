@@ -125,6 +125,7 @@ public class MainWindowController {
     private boolean placementFromSigningVM;
     private boolean loadingPreset;
     private PageInfo shownPageInfo;
+    private int shownPageInfoPage;
     private final PdfRenderService renderService = new PdfRenderService();
     private final SigningService signingService = new SigningService();
     private final RecentFilesManager recentFilesManager = new RecentFilesManager();
@@ -725,8 +726,16 @@ public class MainWindowController {
                 documentVM.getCurrentPage(), pageInfo);
     }
 
+    /**
+     * Returns the info of the current page. It is kept until the page or document changes, because reading it parses the
+     * whole PDF and dragging the rectangle asks for it on every mouse move.
+     */
     private PageInfo currentPageInfo() {
-        shownPageInfo = new PdfExtraInfo(options).getPageInfo(documentVM.getCurrentPage());
+        int page = documentVM.getCurrentPage();
+        if (shownPageInfo == null || shownPageInfoPage != page) {
+            shownPageInfo = new PdfExtraInfo(options).getPageInfo(page);
+            shownPageInfoPage = page;
+        }
         return shownPageInfo;
     }
 
@@ -1647,6 +1656,7 @@ public class MainWindowController {
             }
 
             options.setInFile(file.getAbsolutePath());
+            shownPageInfo = null;
 
             // Try to open PDF, prompting for owner password if needed
             int pages;
@@ -1945,6 +1955,7 @@ public class MainWindowController {
         pdfArea.clearFieldPreview();
         if (options != null) {
             options.setInFile(null);
+            shownPageInfo = null;
         }
         pdfPageView.setVisible(false);
         lblDropHint.setVisible(true);

@@ -7,6 +7,8 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Locale;
@@ -20,6 +22,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.stage.Stage;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -192,10 +195,53 @@ public class MainWindowReferenceCornerTest {
         });
     }
 
+    @Test
+    public void movingTheRectangleDoesNotReadThePdfAgain() throws Exception {
+        runOnFxThread(() -> {
+            Window w = new Window();
+            w.signing.visibleProperty().set(true);
+            w.options.setInFile(new File(tmp.getRoot(), "missing.pdf").getPath());
+
+            w.placement.setRelX(0.5);
+
+            assertArrayEquals(new float[] { -300f, 40f, -210f, 104f }, w.stored(), EPS);
+        });
+    }
+
+    @Test
+    public void openingADocumentDropsThePageInfoOfThePreviousOne() throws Exception {
+        runOnFxThread(() -> {
+            Window w = new Window();
+            w.controller.setStage(new Stage());
+            w.signing.visibleProperty().set(true);
+            File other = new File(tmp.getRoot(), "other.pdf");
+            try (PDDocument doc = new PDDocument()) {
+                doc.addPage(new PDPage(new PDRectangle(1200f, 1000f)));
+                doc.save(other);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            resetPosition(w.signing);
+
+            w.call("openDocument", other);
+            w.signing.visibleProperty().set(true);
+
+            assertArrayEquals(new float[] { -240f, 50f, -60f, 130f }, w.stored(), EPS);
+        });
+    }
+
+    private static void resetPosition(SigningOptionsViewModel signing) {
+        signing.positionLLXProperty().set(Constants.DEFVAL_LLX);
+        signing.positionLLYProperty().set(Constants.DEFVAL_LLY);
+        signing.positionURXProperty().set(Constants.DEFVAL_URX);
+        signing.positionURYProperty().set(Constants.DEFVAL_URY);
+    }
+
     private final class Window {
         final MainWindowController controller;
         final SigningOptionsViewModel signing;
         final SignaturePlacementViewModel placement;
+        final BasicSignerOptions options = new BasicSignerOptions();
 
         Window() {
             try {
@@ -208,7 +254,6 @@ public class MainWindowReferenceCornerTest {
             }
             signing = controller.getSigningOptionsViewModel();
             placement = controller.getPlacementViewModel();
-            BasicSignerOptions options = new BasicSignerOptions();
             controller.initFromOptions(options);
             options.setInFile(pdf.getAbsolutePath());
             controller.getDocumentViewModel().setPageCount(3);
