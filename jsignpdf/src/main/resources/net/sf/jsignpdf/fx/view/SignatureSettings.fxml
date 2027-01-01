@@ -24,6 +24,12 @@
     <Separator/>
 
     <VBox fx:id="visibleSigPane" spacing="6">
+        <Label text="%jfx.gui.sig.referenceCorner"/>
+        <ComboBox fx:id="cmbReferenceCorner" maxWidth="Infinity">
+            <tooltip><Tooltip text="%jfx.gui.sig.referenceCorner.tooltip"/></tooltip>
+        </ComboBox>
+        <Label fx:id="lblPositionHint" wrapText="true"/>
+
         <Label text="%jfx.gui.sig.l2Text"/>
         <TextArea fx:id="txtL2Text" wrapText="true" prefRowCount="4"
                   promptText="%jfx.gui.sig.l2Text.prompt">

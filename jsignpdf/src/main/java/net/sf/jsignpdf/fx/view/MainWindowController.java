@@ -86,6 +86,7 @@ import net.sf.jsignpdf.fx.preset.PresetManager;
 import net.sf.jsignpdf.fx.preset.PresetValidation;
 import net.sf.jsignpdf.fx.util.RecentFilesManager;
 import net.sf.jsignpdf.fx.viewmodel.DocumentViewModel;
+import net.sf.jsignpdf.fx.viewmodel.ReferenceCorner;
 import net.sf.jsignpdf.fx.viewmodel.SignaturePlacementViewModel;
 import net.sf.jsignpdf.fx.viewmodel.SigningOptionsViewModel;
 import net.sf.jsignpdf.fx.viewmodel.VisibleSignatureCoordinator;
@@ -122,6 +123,9 @@ public class MainWindowController {
     // Plain fields: only read and written on the FX application thread.
     private boolean restoringPlacement;
     private boolean placementFromSigningVM;
+    private boolean loadingPreset;
+    private PageInfo shownPageInfo;
+    private int shownPageInfoPage;
     private final PdfRenderService renderService = new PdfRenderService();
     private final SigningService signingService = new SigningService();
     private final RecentFilesManager recentFilesManager = new RecentFilesManager();
@@ -277,6 +281,7 @@ public class MainWindowController {
         }
         if (signatureSettingsController != null) {
             signatureSettingsController.setViewModel(signingVM);
+            signatureSettingsController.setPlacementViewModel(placementVM);
         }
         if (tsaSettingsController != null) {
             tsaSettingsController.setViewModel(signingVM);
@@ -329,6 +334,7 @@ public class MainWindowController {
         placementVM.relYProperty().addListener((_, _, _) -> syncCoordsFromPlacement.run());
         placementVM.relWidthProperty().addListener((_, _, _) -> syncCoordsFromPlacement.run());
         placementVM.relHeightProperty().addListener((_, _, _) -> syncCoordsFromPlacement.run());
+        placementVM.referenceCornerProperty().addListener((_, _, _) -> syncCoordsFromPlacement.run());
 
         // React to visible-signature state changes:
         //  - disabled: clear the placement rectangle
@@ -341,6 +347,7 @@ public class MainWindowController {
                 autoPlaceVisibleSignature();
             }
             updateSigStateBadge();
+            updateSigCoordsBadge();
         });
 
         // Bind the visible-signature controls (CheckMenuItem + toolbar toggle)
@@ -670,9 +677,17 @@ public class MainWindowController {
         flushUiToViewModel();
         signingVM.syncToOptions(options);
         presetManager.load(preset, options);
-        reloadFromOptionsKeepingOutputName();
+        loadingPreset = true;
+        try {
+            reloadFromOptionsKeepingOutputName();
+        } finally {
+            loadingPreset = false;
+        }
         // Move the on-screen rectangle to match the preset's position.
-        applySigningVMPositionToPlacement();
+        refitPlacementToCurrentPage();
+        if (signingVM.visibleProperty().get() && hasDefaultPosition()) {
+            autoPlaceVisibleSignature();
+        }
         updateStatus(java.text.MessageFormat.format(
                 RES.get("jfx.gui.status.presetLoaded"), preset.getDisplayName()));
     }
@@ -711,8 +726,17 @@ public class MainWindowController {
                 documentVM.getCurrentPage(), pageInfo);
     }
 
+    /**
+     * Returns the info of the current page. It is kept until the page or document changes, because reading it parses the
+     * whole PDF and dragging the rectangle asks for it on every mouse move.
+     */
     private PageInfo currentPageInfo() {
-        return new PdfExtraInfo(options).getPageInfo(documentVM.getCurrentPage());
+        int page = documentVM.getCurrentPage();
+        if (shownPageInfo == null || shownPageInfoPage != page) {
+            shownPageInfo = new PdfExtraInfo(options).getPageInfo(page);
+            shownPageInfoPage = page;
+        }
+        return shownPageInfo;
     }
 
     /**
@@ -737,8 +761,9 @@ public class MainWindowController {
     }
 
     /**
-     * Moves the signature to the newly shown page, keeping its size and position in PDF points rather than its share
-     * of the page. When it does not fit that page it is hidden, and the stored position is left as it was.
+     * Moves the signature to where the signing VM's coordinates put it on the current page, keeping its size and position
+     * in PDF points. Used after a page change and a preset load. When it does not fit that page it is hidden, and the
+     * stored position is left as it was.
      */
     private void refitPlacementToCurrentPage() {
         if (!signingVM.visibleProperty().get() || !documentVM.isDocumentLoaded() || options == null
@@ -757,19 +782,10 @@ public class MainWindowController {
         }
     }
 
-    /**
-     * Moves the on-screen placement rectangle to match the coordinates currently held by the signing VM. Used right after
-     * loading a preset, so the canvas reflects the new position even if {@code visible} hasn't toggled.
-     */
-    private void applySigningVMPositionToPlacement() {
-        if (!documentVM.isDocumentLoaded() || options == null) {
-            return;
-        }
-        PageInfo pageInfo = currentPageInfo();
-        if (pageInfo == null) {
-            return;
-        }
-        restorePlacementFromSigningVM(pageInfo);
+    private boolean hasDefaultPosition() {
+        return VisibleSignatureCoordinator.isDefaultPosition(signingVM.positionLLXProperty().get(),
+                signingVM.positionLLYProperty().get(), signingVM.positionURXProperty().get(),
+                signingVM.positionURYProperty().get());
     }
 
     @FXML
@@ -917,18 +933,38 @@ public class MainWindowController {
     }
 
     private void updateSigCoordsBadge() {
+        updatePositionHint();
         if (lblSigCoords == null) return;
         boolean show = signingVM.visibleProperty().get()
                     && documentVM.documentLoadedProperty().get()
-                    && placementVM.isPlaced();
+                    && placementVM.isPlaced() && shownPageInfo != null;
         lblSigCoords.setVisible(show);
         if (show) {
-            lblSigCoords.setText(String.format("(%d, %d) — (%d, %d)",
-                    Math.round(signingVM.positionLLXProperty().get()),
-                    Math.round(signingVM.positionLLYProperty().get()),
-                    Math.round(signingVM.positionURXProperty().get()),
-                    Math.round(signingVM.positionURYProperty().get())));
+            float[] rect = placementVM.toPdfCoordinates(shownPageInfo);
+            ReferenceCorner corner = placementVM.getReferenceCorner();
+            float[] margins = corner.margins(rect, shownPageInfo.getWidth(), shownPageInfo.getHeight());
+            lblSigCoords.setText(String.format("%s %d/%d pt · %d×%d", corner, Math.round(margins[0]),
+                    Math.round(margins[1]), Math.round(rect[2] - rect[0]), Math.round(rect[3] - rect[1])));
         }
+    }
+
+    private void updatePositionHint() {
+        if (signatureSettingsController != null) {
+            signatureSettingsController.setPositionHint(positionHint());
+        }
+    }
+
+    private String positionHint() {
+        if (!signingVM.visibleProperty().get() || !documentVM.isDocumentLoaded() || selectedSigField != null
+                || shownPageInfo == null) {
+            return "";
+        }
+        if (!placementVM.isPlaced() && !hasDefaultPosition() && !VisibleSignatureCoordinator.hasUsablePosition(
+                signingVM.positionLLXProperty().get(), signingVM.positionLLYProperty().get(),
+                signingVM.positionURXProperty().get(), signingVM.positionURYProperty().get(), shownPageInfo)) {
+            return RES.get("jfx.gui.sig.positionHint.notShown");
+        }
+        return shownPageInfo.isCropped() ? RES.get("jfx.gui.sig.positionHint.cropped") : "";
     }
 
     /**
@@ -936,13 +972,13 @@ public class MainWindowController {
      * signature without dragging a rectangle first. Prefers the last-known PDF
      * coordinates persisted in the ViewModel — if they form a valid rectangle
      * that fits the current page — and falls back to a safe bottom-right
-     * default otherwise. Always re-targets the current page.
+     * default otherwise, anchored to that corner. Always re-targets the current page.
      * <p>
      * Does nothing while an existing signature field is selected: that field's own {@code /Rect} decides where the
      * signature goes, so a placement rectangle would only promise a position the signing path ignores.
      */
     private void autoPlaceVisibleSignature() {
-        if (!documentVM.isDocumentLoaded() || placementVM.isPlaced() || options == null
+        if (loadingPreset || !documentVM.isDocumentLoaded() || placementVM.isPlaced() || options == null
                 || selectedSigField != null) {
             return;
         }
@@ -957,6 +993,7 @@ public class MainWindowController {
             placementVM.setRelHeight(0.08);
             placementVM.setRelX(0.80);
             placementVM.setRelY(0.87);
+            placementVM.setReferenceCorner(ReferenceCorner.LR);
             placementVM.setPlaced(true);
         }
         signingVM.pageProperty().set(documentVM.getCurrentPage());
@@ -1244,6 +1281,7 @@ public class MainWindowController {
                 closeDocument();
             }
             placementVM.reset();
+            placementVM.setReferenceCorner(ReferenceCorner.LL);
 
             // Refresh the recent files menu (now empty)
             refreshRecentFilesMenu();
@@ -1618,6 +1656,7 @@ public class MainWindowController {
             }
 
             options.setInFile(file.getAbsolutePath());
+            shownPageInfo = null;
 
             // Try to open PDF, prompting for owner password if needed
             int pages;
@@ -1883,6 +1922,7 @@ public class MainWindowController {
         updateFieldHighlight(field);
         updateBlankFieldMarkers();
         updateSigStateBadge();
+        updateSigCoordsBadge();
     }
 
     /**
@@ -1915,6 +1955,7 @@ public class MainWindowController {
         pdfArea.clearFieldPreview();
         if (options != null) {
             options.setInFile(null);
+            shownPageInfo = null;
         }
         pdfPageView.setVisible(false);
         lblDropHint.setVisible(true);
